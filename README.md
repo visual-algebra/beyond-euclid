@@ -1,39 +1,38 @@
-# Dedekind–Hasse algorithm
+# Generalized division algorithms
 
-[Play the game](https://visual-algebra.github.io/dh-algorithm/) · [Euclid’s trap](https://visual-algebra.github.io/euclids-trap/) · [Dedekind–Hasse covers](https://visual-algebra.github.io/dedekind-hasse/)
+[Open the app](https://visual-algebra.github.io/dh-algorithm/) · [Division covers](https://visual-algebra.github.io/division-covers/) · [Euclid’s trap](https://visual-algebra.github.io/euclids-trap/)
 
-Reach a disk center in as few inversions as possible. Choose one of the nine imaginary quadratic principal ideal domains, then try the starting puzzle or enter your own seed. The game runs locally in a modern browser. Open `index.html` directly to play offline.
+Choose **Bianchi**, **Dedekind–Hasse** or **Compare**. Play in any of the nine imaginary quadratic principal ideal domains. Open `index.html` directly for offline use.
 
-## Try the opening puzzle
+## Two rules for the same disk
 
-For $m=-19$ the seed is $z_0=(-2+3\omega)/6$. Select $\omega/2$ and then $(1+\omega)/2$. The successive norms are $36,16,4,0$. The last division is exact and automatic, so this route takes two inversions. Restart to look for a shorter route.
+For $z=a/b$, choose a center $q/p$ with $|q-pz|<1$. Both rules take $b'=qb-pa$, so the denominator norm strictly decreases. When $z=q/p$, the exact division has zero remainder. It counts as a division and adds no inversion.
 
-## New challenge
+- **Bianchi** chooses $sq+tp=1$ and takes $a'=sa+tb$. The update has determinant one, so the ideal stays fixed. The last nonzero entry generates the initial ideal. The red disk of radius $1/p$ maps to the exterior of the blue disk of radius $1/p$ centered at $-s/p$.
+- **Dedekind–Hasse** takes $a'=b$. With these inertial denominators, this preserves the ideal class. The last nonzero entry generates the final ideal, which can differ from the initial one. The image is outside the unit disk at zero.
 
-Choose a field and click **New challenge**. Enter a minimum of 1 to 50 inversions. The game starts with a fresh seed whose shortest reducing route has that exact length. The search can use a suffix of a longer optimal route because a shortcut from any point on that route would shorten the original solution.
+The five norm-Euclidean rings use unit disks. For $m=-19,-43,-67,-163$, the inertial division covers use denominators through $2,3,4,7$, respectively. A row of centers $(u+vω)/p$ is displayed if $\gcd(v,p)=1$.
 
-**Preview next destination** is on by default. Hover over a playable disk or focus a center button to see a purple arrow, the image point and its coordinates. This leaves the history unchanged. **Show arrows** controls the arrows for past moves independently.
+## Examples
 
-## Rules and scoring
+- [The first paper example](https://visual-algebra.github.io/dh-algorithm/#paper-19) starts from $(-39+6ω,2+14ω)$. The Dedekind–Hasse ideal norms are 1, 4, 16 and 64.
+- [The second paper example](https://visual-algebra.github.io/dh-algorithm/#paper-43) starts from $(-13-ω,-3+2ω)$. At the second step the point is exactly on the boundary of the half-unit disk at $ω/2$.
+- [Bianchi finishes first](https://visual-algebra.github.io/dh-algorithm/#bianchi-first) and [fewer steps with more distance](https://visual-algebra.github.io/dh-algorithm/#long-jumps) illustrate why counts and jump lengths answer different questions.
 
-The five norm-Euclidean rings use unit disks. For $m=-19,-43,-67,-163$ the game uses the Minkowski cover through denominators $2,3,4,7$, respectively. At denominator $p$, the disk of radius $1/p$ centered at $(u+v\omega)/p$ appears if $\gcd(v,p)=1$.
+## Play and compare
 
-A reducing move chooses a displayed center $q/p$ satisfying $|q-pz|<1$. With $z=a/b$ and $sq+tp=1$, the updated pair is
+Enter a starting pair to preserve its ideal exactly. In either game, you can also edit the two rational coordinates of the seed or pick it on the plot. This uses the least positive integer clearing both coordinates as the denominator. Switch modes to reuse the starting pair.
 
-$$
-(a',b')=(sa+tb,\ qb-pa).
-$$
+**New challenge** generates a seed with a requested minimum of 1 to 50 inversions. In a comparison, choose which algorithm has that minimum. **Show an optimal move** uses breadth-first search. Uncheck **Only disks containing the point** to explore boundary and exterior moves. These need not reduce the norm. Hints and minima always use strictly reducing choices.
 
-This preserves the ideal and strictly decreases the denominator norm. When $z=q/p$ the exact division gives $b'=0$, so $a'$ generates the original ideal. A seed already at a displayed center takes zero inversions.
+**See solution** starts at the initial pair. **Shortest route** searches by inversion count. **Smallest remainder** minimizes the next denominator norm. **Paper route** starts with $ω/2$ and then uses the smallest remainder. Equal immediate norms are ordered by denominator, row, then real coordinate. The comparison measures consecutive jumps $|z_{k+1}-z_k|$ along the displayed routes in the complex plane. These distances can depend on the Bézout lift. They are independent of pan and zoom.
 
-Each generating pair in the history gives the same ideal $I=(a_k,b_k)$. Its ideal norm $N(I)=[R_m:I]$ stays constant, even under general inversions. For a seed $(u+v\omega)/d$ in lowest terms the index is $\gcd(N(u+v\omega),d)$. At termination this equals the norm of the final generator.
+Use the slider, arrow buttons or table rows to inspect a division. **Export** renders a looping GIF or a full HD MP4 in browsers with H.264 WebCodecs support. Encoding runs locally.
 
-Uncheck **Only disks containing the point** to try general inversions. Boundary choices leave the norm unchanged and exterior choices increase it. Termination is guaranteed in reducing play. The minima and **Show an optimal move** always refer to reducing moves in the fixed cover, including during exploration.
+## Implementation
 
-## Implementation and tests
+- `math.js` keeps the original pairs and computes exact ideal indices from the minors of the lattice generated by $a,ωa,b,ωb$. Only plotting and distances use floating point.
+- `plot.js` and `geometry.js` draw the disks, arrows and inversion previews.
+- `app.js` manages the games, examples and seed editors. `replay.js` drives the synchronized plots and tables. `animation-export.js` adapts the Visual Algebra GIF and MP4 writers for canvas.
 
-- `math.js` uses exact BigInt arithmetic for fractions, disk membership, Bézout coefficients, ideals and norm comparisons. Breadth-first search identifies a shortest path, combining states related by lattice translations, negation and conjugation.
-- `plot.js` draws the cover and move history on a canvas and handles pan, zoom, mouse and touch.
-- `app.js` connects the plot, scoring, seed editor, history and controls.
-
-Run `node --test test/math.test.cjs` with a recent version of Node.js. No dependencies or build step are required. GitHub Pages serves the root of the main branch.
+Run `node --test test/*.cjs` with a recent version of Node.js. No dependencies or build step are required. GitHub Pages serves the root of main.

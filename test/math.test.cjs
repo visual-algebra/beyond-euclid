@@ -22,7 +22,7 @@ test("Nine rings and the Minkowski covers, including composite layers", () => {
   assert.ok(!isCenter(fieldFor(-1n), halfOmega));
 });
 
-test("The two manuscript routes keep the original pairs and end with generator 1", () => {
+test("The two original Bianchi routes keep the original pairs and end with generator 1", () => {
   for (const m of [-19n, -43n]) {
     const g = start(fieldFor(m)), small = m === -19n;
     const one = g.play(halfOmega);
@@ -236,6 +236,68 @@ test("An inversion preview matches the next move without mutating the run", () =
       assert.deepEqual(g.point, g.seed);
       assert.deepEqual(g.play(center, false).after, preview.after);
       g.undo();
+    }
+  }
+});
+
+test("The revised paper routes retain the actual input pairs, ideal indices and exact step", () => {
+  for (const small of [true,false]) {
+    const f = fieldFor(small ? -19n : -43n);
+    const pair = small ? {a:e(-39n,6n), b:e(2n,14n)} : {a:e(-13n,-1n), b:e(-3n,2n)};
+    const game = new Game(f,null,"dh",pair);
+    const run = finish(M.solution(game,"paper"));
+    assert.deepEqual(run.seed, small ? e(-102n,279n,506n) : e(-9n,29n,47n));
+    assert.deepEqual(run.moves.map(m => m.center), [halfOmega,small ? e(4n,1n,2n) : e(1n,1n,3n)]);
+    assert.deepEqual(run.final.center,small ? e(2n,1n,2n) : e(4n,1n,2n));
+    const all = [...run.moves,run.final];
+    assert.deepEqual(all.map(m => m.norm),small ? [176n,64n,0n] : [31n,4n,0n]);
+    assert.deepEqual(all.map(m => M.idealIndex(f,m.nextA,m.nextB)),small ? [4n,16n,64n] : [1n,1n,4n]);
+    assert.equal(game.idealNorm,1n);
+    assert.equal(game.moves.length,0);
+    assert.deepEqual(run.final.nextA,small ? e(8n) : e(2n));
+    if (!small) assert.equal(M.position(f,run.moves[0].after,halfOmega),"boundary");
+    for (const m of all) {
+      assert.deepEqual(m.nextA,m.b);
+      assert.deepEqual(m.endCenter,e(0n));
+      assert.equal(m.s,undefined);
+      if (m.after) {
+        assert.deepEqual(multiply(f,subtract(m.center,m.before),m.after),e(1n,0n,m.p));
+        assert.equal(M.position(f,m.after,m.endCenter),"outside");
+      }
+    }
+    const bianchi = finish(M.solution(new Game(f,null,"bianchi",pair)));
+    assert.equal(bianchi.moves.length, small ? 5 : 2);
+    for (const m of [...bianchi.moves,bianchi.final]) assert.equal(M.idealIndex(f,m.nextA,m.nextB),1n);
+  }
+});
+
+test("Shortest routes and smallest remainders in the comparison examples", () => {
+  for (const [m,z,counts] of [
+    [-19n,e(-3n,14n,25n),[2,4]],[-19n,e(42n,40n,105n),[9,5]],
+    [-67n,e(2n,5n,13n),[2,2]],[-2n,e(-2n,1n,5n),[2,2]],[-19n,halfOmega,[0,0]]
+  ]) {
+    const runs = ["bianchi","dh"].map(alg => finish(M.solution(new Game(fieldFor(m),z,alg))));
+    assert.deepEqual(runs.map(g=>g.moves.length),counts);
+    if (m === -2n) assert.deepEqual(runs[0].moves.map(m=>m.after),runs[1].moves.map(m=>m.after));
+    if (m === -67n) for (const run of runs) assert.equal(finish(M.solution(run,"greedy")).moves.length,3);
+  }
+});
+
+test("DH hints, replay and challenge lengths in all nine rings", () => {
+  let state = 607;
+  const random = () => ((state = (Math.imul(state,1664525)+1013904223)>>>0)/2**32);
+  for (const m of rings) {
+    const f = fieldFor(m);
+    for (const n of [1,5, f.limit > 1n ? 50 : 12]) {
+      const seed = finish(M.challenge(f,n,null,random,"dh"));
+      const g = new Game(f,seed,"dh");
+      const replay = finish(M.solution(g));
+      assert.equal(replay.moves.length,n);
+      assert.deepEqual(finish(M.shortest(f,seed,0,"dh")).hint,replay.moves[0].center);
+      for (const {center,after} of replay.moves) assert.deepEqual(g.play(center).after,after);
+      assert.equal(g.final.norm,0n);
+      g.undo();
+      assert.equal(g.final,null);
     }
   }
 });

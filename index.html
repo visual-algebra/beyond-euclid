@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f5ee">
-  <title>Dedekind–Hasse algorithm · Visual Algebra</title>
+  <title>Generalized division algorithms · Visual Algebra</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="math.js"></script>
   <script defer src="geometry.js"></script>
   <script defer src="plot.js"></script>
+  <script defer src="animation-export.js"></script>
+  <script defer src="replay.js"></script>
   <script defer src="app.js"></script>
   <script async src="https://gc.zgo.at/count.js" data-goatcounter="https://visual-algebra.goatcounter.com/count"></script>
   <style>
@@ -65,13 +67,50 @@
   <header class="masthead">
     <div class="masthead-inner">
       <a class="brand" style="text-decoration:none" href="https://visual-algebra.github.io/"><svg aria-hidden="true" class="va-topic-icon" width="29" height="29" style="flex:none" viewBox="0 0 44 44"><rect width="44" height="44" rx="11" fill="#224f40"/><g fill="none" stroke="#dae5c7"><circle cx="16.5" cy="22" r="14.3"/><circle cx="27.5" cy="22" r="14.3"/></g><circle cx="22" cy="22" r="2" fill="#f4e1a4"/></svg>Visual Algebra</a>
+      <nav aria-label="App menu" id="modes">
+        <a href="#home">Home</a><a href="#bianchi">Bianchi</a><a href="#dh">Dedekind–Hasse</a><a href="#compare">Compare</a>
+        <button id="examples-menu" aria-haspopup="dialog">Examples ▾</button>
+      </nav>
       <button class="guide-button" id="open-guide"><span class="info-icon" aria-hidden="true">?</span>How to play</button>
     </div>
   </header>
   <main>
+    <section id="home">
+      <div class="hero">
+        <h1>Generalized division algorithms</h1>
+        <p>Start with a fraction in an imaginary quadratic field. Which disks lead to the shortest route?</p>
+      </div>
+      <div class="cards">
+        <a class="panel" href="#bianchi">
+          <canvas id="bianchi-art" aria-hidden="true"></canvas>
+          <h2>Bianchi <span>→</span></h2>
+          <div class="rule">(a, b) ↦ (sa + tb, qb − pa)</div>
+          <p>Keep the ideal fixed. Choose a disk and see how Bézout coefficients determine the next point.</p>
+        </a>
+        <a class="panel" href="#dh">
+          <canvas id="dh-art" aria-hidden="true"></canvas>
+          <h2>Dedekind–Hasse <span>→</span></h2>
+          <div class="rule">(a, b) ↦ (b, qb − pa)</div>
+          <p>Carry the denominator forward. Watch the ideal change while its class stays fixed.</p>
+        </a>
+        <a class="panel" href="#compare">
+          <canvas id="compare-art" aria-hidden="true"></canvas>
+          <h2>Compare <span>→</span></h2>
+          <div class="rule">One seed, two paths</div>
+          <p>Run both algorithms side by side. Compare the number of inversions, the largest jump and the total distance.</p>
+        </a>
+      </div>
+      <div class="section-line examples-title"><h2>Worked examples</h2><a href="https://visual-algebra.github.io/division-covers/">Explore division covers ↗</a></div>
+      <div id="examples" class="examples"></div>
+    </section>
+    <section id="single" hidden>
     <div class="intro">
-      <div><h1><button type="button" onclick="window.scrollTo(0,0)" class="app-home" title="Home">Dedekind–Hasse algorithm</button></h1><p>Reach a disk center in as few inversions as possible.</p></div>
-      <div class="recurrence">
+      <div><h1 id="algorithm-title"></h1><p id="algorithm-detail"></p></div>
+      <div class="recurrence" id="dh-rule" hidden>
+        <math displaystyle="true"><msub><mi>z</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo>
+        <mfrac><mn>1</mn><mrow><msub><mi>q</mi><mi>k</mi></msub><mo>−</mo><msub><mi>p</mi><mi>k</mi></msub><msub><mi>z</mi><mi>k</mi></msub></mrow></mfrac></math>
+      </div>
+      <div class="recurrence" id="bianchi-rule">
         <math displaystyle="true" aria-label="z sub k plus 1 equals s sub k times z sub k plus t sub k, divided by q sub k minus p sub k times z sub k">
           <msub><mi>z</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo>
           <mfrac><mrow><msub><mi>s</mi><mi>k</mi></msub><msub><mi>z</mi><mi>k</mi></msub><mo>+</mo><msub><mi>t</mi><mi>k</mi></msub></mrow>
@@ -81,6 +120,7 @@
           <msub><mi>s</mi><mi>k</mi></msub><msub><mi>q</mi><mi>k</mi></msub><mo>+</mo><msub><mi>t</mi><mi>k</mi></msub><msub><mi>p</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn>
         </math>
       </div>
+      <div class="actions"><button data-pair>Enter pair</button><button id="solve" class="primary">See solution</button></div>
     </div>
     <div class="workspace">
       <div class="board-column">
@@ -113,7 +153,7 @@
           </div>
           <section id="geometry" hidden aria-label="Inversion geometry">
             <table>
-              <thead><tr><th scope="col">Arrow</th><th scope="col">Length</th><th scope="col">Length / R</th><th scope="col">Angle</th></tr></thead>
+              <thead><tr><th scope="col">Arrow</th><th scope="col">Length</th><th scope="col">Length / radius</th><th scope="col">Angle</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Incoming</th><td>—</td><td>—</td><td>—</td></tr>
                 <tr><th scope="row">Outgoing</th><td>—</td><td>—</td><td>—</td></tr>
@@ -195,7 +235,49 @@
         </section>
       </aside>
     </div>
+    </section>
+    <section id="viewer" hidden>
+      <div class="intro">
+        <div><h1 id="replay-title">Compare</h1><p id="replay-seed"></p></div>
+        <div class="actions">
+          <button id="return-game" hidden>Back to game</button>
+          <select id="replay-field" aria-label="Quadratic field"></select>
+          <button data-pair>Enter pair</button>
+          <button id="generate">New challenge</button>
+        </div>
+      </div>
+      <p id="example-note" hidden></p>
+      <div class="player panel">
+        <button id="play" class="primary">See solution</button>
+        <button id="rewind" aria-label="Restart solution" title="Restart">↺</button>
+        <button id="previous" aria-label="Previous division">←</button>
+        <input type="range" id="step" min="0" value="0" aria-label="Division number">
+        <button id="next" aria-label="Next division">→</button>
+        <output id="progress" for="step"></output>
+        <select id="speed" aria-label="Playback speed"><option value="0.5">½× speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option></select>
+        <select id="strategy" aria-label="Selection rule"><option value="shortest">Shortest route</option><option value="greedy">Smallest remainder</option><option value="paper">Paper route</option></select>
+        <button id="export">↓ Export</button>
+      </div>
+      <p id="replay-status" role="status"></p>
+      <div id="runs"></div>
+      <p id="explain-count">One division per step. The final exact division adds no inversion. Jump lengths are measured between successive points in the complex plane.</p>
+    </section>
   </main>
+  <dialog id="examples-dialog" aria-labelledby="examples-heading">
+    <div class="dialog-head"><h2 id="examples-heading">Worked examples</h2><button class="close-dialog" aria-label="Close">×</button></div>
+    <div class="examples"></div>
+  </dialog>
+  <dialog id="pair-dialog" aria-labelledby="pair-title">
+    <div class="dialog-head"><h2 id="pair-title">Starting pair</h2><button class="close-dialog" aria-label="Close">×</button></div>
+    <form id="pair-form">
+      <p class="dialog-note">Enter integer coefficients for z₀ = a₀/b₀. The starting pair determines the ideal and both norms.</p>
+      <label>Quadratic field <select id="pair-field"></select></label>
+      <div class="pair-row">a₀ = <input type="text" id="au" required aria-label="Constant of a"> + <input type="text" id="av" required aria-label="Coefficient of omega in a"> ω</div>
+      <div class="pair-row">b₀ = <input type="text" id="bu" required aria-label="Constant of b"> + <input type="text" id="bv" required aria-label="Coefficient of omega in b"> ω</div>
+      <p id="pair-error" class="form-message" role="alert"></p>
+      <button class="primary">Apply pair</button>
+    </form>
+  </dialog>
   <footer class="va-footer">
     <div class="va-author"><div class="va-links"><a href="https://www.math.clemson.edu/~macaule/" target="_blank" rel="noopener noreferrer">Matthew Macauley</a><a href="https://www.clemson.edu/science/academics/departments/mathstat/" target="_blank" rel="noopener noreferrer">Clemson University</a></div><div class="va-social"><a href="https://www.linkedin.com/in/matthew-macauley-7a1a2012/" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="16" height="21" viewBox="0 0 24 24"><path fill="#0a66c2" fill-rule="evenodd" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.35V9h3.42v1.56h.05c.47-.9 1.64-1.85 3.37-1.85 3.6 0 4.26 2.37 4.26 5.46zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.56V9h3.56zM22.2 0H1.8Q0 0 0 1.8v20.4Q0 24 1.8 24h20.4q1.8 0 1.8-1.8V1.8Q24 0 22.2 0"/></svg></a><a href="https://x.com/VisualAlgebra" aria-label="X" title="X" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="16" height="21" viewBox="0 0 24 24"><path fill="#182e37" fill-rule="evenodd" d="M18.9 1.2h3.7l-8.1 9.3L24 22.8h-7.45l-5.84-7.64-6.69 7.64H.3l8.68-9.93L0 1.2h7.64l5.28 6.98zM17.85 20.64h2.06L6.52 3.25H4.3z"/></svg></a><a href="https://bsky.app/profile/visualalgebra.bsky.social" aria-label="Bluesky" title="Bluesky" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="16" height="21" viewBox="0 0 24 24"><path fill="#1185fe" fill-rule="evenodd" d="M12 10.8C10.9 8.6 7.9 4.5 5.1 2.5 2.4.6 1.4.9.7 1.3 0 1.7 0 3 0 3.7s.4 5.7.7 6.5c.9 2.9 4.1 3.8 7.1 3.3-5.2.9-6.6 3.7-3.7 6.6 5.6 5.8 7.3-1.2 7.9-3.6.6 2.4 2.3 9.4 7.9 3.6 2.9-2.9 1.5-5.7-3.7-6.6 3 .5 6.2-.4 7.1-3.3.3-.8.7-5.8.7-6.5s0-2-.7-2.4c-.7-.4-1.7-.7-4.4 1.2-2.8 2-5.8 6.1-6.9 8.3Z"/></svg></a><a href="https://www.youtube.com/channel/UCH1cV4RtgI_N97M8jepiUzw" aria-label="Professor Macauley on YouTube" title="Professor Macauley on YouTube" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path fill="#ed0014" fill-rule="evenodd" d="M12 3.5C1 3.5 0 3.5 0 12s1 8.5 12 8.5S24 20.5 24 12 23 3.5 12 3.5zM9.6 8.4l6.3 3.6-6.3 3.6z"/></svg></a></div></div>
     <nav class="va-links" aria-label="Visual Algebra resources"><strong>Visual Algebra:</strong> <a href="https://www.math.clemson.edu/~macaule/visualalgebra/index.html" target="_blank" rel="noopener noreferrer">Book</a><a href="https://www.math.clemson.edu/~macaule/visualalgebra/index.html" target="_blank" rel="noopener noreferrer">Course materials</a><a href="https://visual-algebra.github.io/">Apps</a><a href="https://www.math.clemson.edu/~macaule/visualalgebra/youtube/index.html" target="_blank" rel="noopener noreferrer">Videos</a></nav>
@@ -230,6 +312,9 @@
     <div class="dialog-head"><h2 id="challenge-title">New challenge</h2><button class="close-dialog" aria-label="Close">×</button></div>
     <form id="challenge-form">
       <p class="dialog-note" id="challenge-description"></p>
+      <label id="target-row" class="section-line">Set the minimum for
+        <select id="challenge-target"><option value="bianchi">Bianchi</option><option value="dh">Dedekind–Hasse</option></select>
+      </label>
       <div class="section-line">
         <label class="group-label" for="challenge-length">Minimum inversions</label>
         <input id="challenge-length" type="number" min="1" step="1" required value="5" inputmode="numeric" aria-describedby="challenge-range">
@@ -251,37 +336,39 @@
       <p>When the point equals a center, the app performs the exact division automatically. The remainder is zero and there is no further inversion. A seed at a center wins with zero inversions.</p>
       <h3>Choose a challenge</h3>
       <p>Select a field and choose <b>New challenge</b>. Enter the number of inversions you want the shortest solution to take. The app checks the minimum using only disks that strictly contain the point. You can replay the seed with Restart.</p>
-      <h3>Try the opening example</h3>
-      <p>In <span class="math">R₋₁₉</span>, select <span class="math">ω/2</span> and then <span class="math">(1 + ω)/2</span>. Watch the norm fall from 36 to 16 to 4, then to zero. Restart and see if you can save an inversion.</p>
+      <h3>Compare solutions</h3>
+      <p>Choose <b>See solution</b> to replay from the starting pair. <b>Compare</b> uses the same pair for both algorithms. When generating a comparison, choose which algorithm gets the requested minimum. The other minimum is measured independently.</p>
+      <p><b>Shortest route</b> searches all reducing choices breadth first. <b>Smallest remainder</b> minimizes the next denominator norm at each step. Ties favor smaller p, then lower rows, then smaller real parts. The paper examples start at ω/2 and then minimize the next norm. Change the rule to explore other routes.</p>
+      <p>Use the arrows or slider to visit any division. Distances use the actual plotted points and depend on the chosen route and Bézout coefficients. Export a looping GIF or, where supported, an MP4.</p>
       <h3>Read the disks</h3>
-      <p>The red disk has center <span class="math">q/p</span> and radius <span class="math">1/p</span>. The blue disk has the same radius and center <span class="math">−s/p</span>. An interior point maps outside the blue disk, an exterior point maps inside, and a boundary point maps to the boundary.</p>
+      <p>The red disk has center q/p and radius 1/p. Bianchi maps its interior outside the blue disk of radius 1/p centered at −s/p. Dedekind–Hasse maps it outside the blue unit disk centered at 0. The product of the arrow lengths equals the product of these radii.</p>
       <p>In the five norm-Euclidean rings, <span class="math">p = 1</span>. For the other rings we use the Minkowski cover with <span class="math">p</span> up to 2, 3, 4 or 7 for <span class="math">m = −19, −43, −67</span> or <span class="math">−163</span>, respectively. A row of centers <span class="math">(u + vω)/p</span> appears when <span class="math">gcd(v,p) = 1</span>.</p>
       <p><b>Next destination</b> draws a purple arrow and the next point when you hover over a playable disk or focus its center button. The bold red circle marks the starting disk and the dashed blue circle marks its paired ending disk. If disks overlap, hover near the center you want. Click a center to play. <b>Show arrows</b> controls arrows for completed inversions.</p>
       <h3>Explore general inversions</h3>
       <p>Uncheck <b>Only disks containing the point</b> to choose any displayed center other than the current point. You can even continue from a center. A general inversion can preserve or increase the norm, so termination is no longer guaranteed.</p>
       <p>The highlights, optimal move and both minima refer to the displayed cover with strictly decreasing norms. Turn the restriction back on at any point to resume reducing.</p>
       <h3>Follow the algebra</h3>
-      <p>We write <span class="math">zₖ = aₖ/bₖ</span> and choose <span class="math">s, t</span> so that <span class="math">sq + tp = 1</span>. The next pair is <span class="math">(saₖ + tbₖ, qbₖ − paₖ)</span>. It generates the same ideal. The history records each denominator norm, including the final zero.</p>
-      <p>Use <b>Generalized divisions</b> for the calculations and <b>Ideal</b> for the generating pairs and final generator. Each pair defines the same ideal <span class="math">I = (aₖ, bₖ)</span>. Its norm <span class="math">N(I)</span> counts the residue classes modulo that ideal, so it stays constant even as <span class="math">N(bₖ)</span> falls. At the end it equals the norm of the final generator.</p>
+      <p>Write zₖ = aₖ/bₖ. Both algorithms set bₖ₊₁ = qbₖ − paₖ. For <b>Bianchi</b>, choose sq + tp = 1 and set aₖ₊₁ = saₖ + tbₖ. This keeps I = (aₖ, bₖ) fixed. The last nonzero entry generates the initial ideal.</p>
+      <p>For <b>Dedekind–Hasse</b>, set aₖ₊₁ = bₖ. With these inertial division covers, the class of Iₖ = (aₖ, bₖ) stays fixed, even if the ideal changes. The final entry generates the last ideal and need not be a gcd of the initial pair. N(Iₖ) counts residue classes modulo Iₖ.</p>
       <p>Select a history entry to revisit a move. Undo lets you try a different choice.</p>
       <h3>Change the seed or view</h3>
       <p>Enter fractions or finite decimals in the basis <span class="math">{1, ω}</span>, or choose <b>Pick on plot</b> and then Apply. The least positive integer clearing both coordinates gives the initial denominator.</p>
       <p>Drag to pan, scroll or pinch to zoom, or set bounds with <b>Zoom</b>. With the plot focused, use the arrow keys, +, −, Home or Enter.</p>
     </div>
   </dialog>
-  <noscript>Enable JavaScript to play Dedekind–Hasse algorithm.</noscript>
+  <noscript>Enable JavaScript to play Generalized division algorithms.</noscript>
   <dialog id="va-cite" aria-labelledby="va-title">
     <div><h2 id="va-title">How to cite</h2><button type="button" id="va-close">Close</button></div>
     <label for="va-format">Format</label>
     <select id="va-format">
       <option>BibTeX</option><option>APA</option><option>MLA</option><option>Chicago</option>
     </select>
-    <p id="va-apa" hidden>Macauley, M. (2026). <i>Dedekind–Hasse algorithm. Visual Algebra</i>. https://visual-algebra.github.io/dh-algorithm/</p>
-    <p id="va-mla" hidden>Macauley, Matthew. <i>Dedekind–Hasse algorithm. Visual Algebra</i>, 2026. https://visual-algebra.github.io/dh-algorithm/.</p>
-    <p id="va-chicago" hidden>Macauley, Matthew. “Dedekind–Hasse algorithm. Visual Algebra.”. 2026. https://visual-algebra.github.io/dh-algorithm/.</p>
-    <pre id="va-bib">@misc{macauleyDhAlgorithm,
+    <p id="va-apa" hidden>Macauley, M. (2026). <i>Generalized division algorithms. Visual Algebra</i>. https://visual-algebra.github.io/dh-algorithm/</p>
+    <p id="va-mla" hidden>Macauley, Matthew. <i>Generalized division algorithms. Visual Algebra</i>, 2026. https://visual-algebra.github.io/dh-algorithm/.</p>
+    <p id="va-chicago" hidden>Macauley, Matthew. “Generalized division algorithms. Visual Algebra.”. 2026. https://visual-algebra.github.io/dh-algorithm/.</p>
+    <pre id="va-bib">@misc{macauleyDivisionAlgorithms,
   author = {Macauley, Matthew},
-  title = {{Dedekind--Hasse algorithm. Visual Algebra}},
+  title = {{Generalized division algorithms. Visual Algebra}},
   year = {2026},
   howpublished = {Visual Algebra web apps. \url{https://visual-algebra.github.io/dh-algorithm/}}
 }</pre>

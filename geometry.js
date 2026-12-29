@@ -1,6 +1,6 @@
 "use strict";
 
-// For integer p > 0, (c − z)(z′ − c′) = 1/p². Subtract exactly in
+// For integer p > 0, (c − z)(z′ − c′) = 1/p² (Bianchi) or 1/p (DH). Subtract exactly in
 // the field before converting to Cartesian coordinates for display.
 const InversionGeometry = (() => {
   function measure(M, field, z, hit) {
@@ -12,7 +12,7 @@ const InversionGeometry = (() => {
     const outgoing = vector(hit.destination, hit.endCenter);
     // On the negative real axis both ±π represent the same direction.
     if (incoming.angle === Math.PI) outgoing.angle = -Math.PI;
-    return { incoming, outgoing, p: Number(hit.value.d) };
+    return { incoming, outgoing, p: Number(hit.value.d), r: Number(hit.endCenter.d) };
   }
 
   function display(info) {
@@ -24,13 +24,13 @@ const InversionGeometry = (() => {
     const unit = d => d === 1 ? "1" : "1/" + d;
     const values = info ? [
       number(info.incoming.length), number(info.incoming.length * info.p), angle(info.incoming.angle),
-      number(info.outgoing.length), number(info.outgoing.length * info.p), angle(info.outgoing.angle),
+      number(info.outgoing.length), number(info.outgoing.length * info.r), angle(info.outgoing.angle),
     ] : [];
     document.querySelectorAll("#geometry td").forEach((cell, i) => {
       cell.textContent = values[i] ?? "—";
     });
     document.getElementById("geometry-product").textContent = info
-      ? "R = " + unit(info.p) + ",     Length product = R² = " + unit(info.p ** 2)
+      ? "Radii " + unit(info.p) + " and " + unit(info.r) + " · Length product = " + unit(info.p * info.r)
       : "Hover over a playable disk to compare both arrows.";
   }
 

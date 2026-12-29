@@ -139,7 +139,7 @@ const DHMath = (() => {
     if (p === 1n) return { q, p, s: element(0n), t: element(1n) };
     // The primes dividing p are inert and gcd(v,p)=1, so N(q) is
     // invertible modulo p. Take s to be the conjugate of q/N(q) mod p.
-    // Signed remainders keep s small and reproduce the manuscript examples.
+    // Signed remainders keep s small for the Bianchi map.
     const nq = normNumerator(f, q);
     let inv = 1n;
     while (inv < p && (inv * nq) % p !== 1n) inv++;
@@ -153,28 +153,38 @@ const DHMath = (() => {
 
   // Keep actual pairs for history. Reducing a/b at each step would
   // silently change the ideal and the norm sequence.
-  function division(f, a, b, center) {
-    const { q, p, s, t } = bezout(f, center);
-    const sa = multiply(f, s, a), tb = multiply(f, t, b);
-    const nextA = element(sa.u + tb.u, sa.v + tb.v);
+  function division(f, a, b, center, algorithm = "bianchi") {
+    const p = center.d, q = element(center.u, center.v);
+    let nextA = b, endCenter = element(0n), s, t;
+    if (algorithm === "bianchi") {
+      ({ s, t } = bezout(f, center));
+      const sa = multiply(f, s, a), tb = multiply(f, t, b);
+      nextA = element(sa.u + tb.u, sa.v + tb.v);
+      endCenter = element(-s.u, -s.v, p);
+    } else if (algorithm !== "dh") throw new RangeError("Unknown division algorithm.");
     const nextB = subtract(multiply(f, q, b), multiply(f, element(p), a));
     const norm = normNumerator(f, nextB);
     return { a, b, center, q, p, s, t, nextA, nextB, norm,
-      startNorm: normNumerator(f, b), endCenter: element(-s.u, -s.v, p),
+      startNorm: normNumerator(f, b), endCenter,
       after: norm ? divide(f, nextA, nextB) : null };
   }
 
+  // Index of the Z-span of a, ωa, b, ωb in the integral basis. The
+  // 2×2 minors reduce to the two norms and two mixed determinants.
+  function idealIndex(f, a, b) {
+    const cross = (x, y) => x.u * y.v - x.v * y.u;
+    return gcd(gcd(normNumerator(f, a), normNumerator(f, b)),
+      gcd(cross(a, b), cross(a, multiply(f, element(0n, 1n), b))));
+  }
+
   class Game {
-    constructor(field, seed) {
+    constructor(field, seed, algorithm = "bianchi", pair = null) {
       this.field = field;
-      this.seed = seed;
-      this.a = element(seed.u, seed.v);
-      this.b = element(seed.d);
-      // The index of (a,d) is the gcd of the 2×2 minors of the columns
-      // a, ωa, d, ωd in the integral basis. Since gcd(u,v,d)=1, the
-      // minors involving d or ωd have gcd d. The other minor is N(a).
-      // Each Bézout update is unimodular, so the index stays constant.
-      this.idealNorm = gcd(normNumerator(field, this.a), seed.d);
+      this.algorithm = algorithm;
+      this.a = pair?.a ?? element(seed.u, seed.v);
+      this.b = pair?.b ?? element(seed.d);
+      this.seed = pair ? divide(field, this.a, this.b) : seed;
+      this.idealNorm = idealIndex(field, this.a, this.b);
       this.moves = [];
       this.refresh();
     }
@@ -185,14 +195,14 @@ const DHMath = (() => {
       this.currentA = last?.nextA ?? this.a;
       this.currentB = last?.nextB ?? this.b;
       this.final = isCenter(this.field, this.point)
-        ? division(this.field, this.currentA, this.currentB, this.point) : null;
+        ? division(this.field, this.currentA, this.currentB, this.point, this.algorithm) : null;
       this.available = this.final ? [] : choices(this.field, this.point);
     }
 
     play(center, restricted = true) {
       if (!isCenter(this.field, center)) throw new Error("Choose a center in the displayed cover.");
       if (equal(this.point, center)) throw new Error("The division is exact here. There is no inversion at the center.");
-      const move = division(this.field, this.currentA, this.currentB, center);
+      const move = division(this.field, this.currentA, this.currentB, center, this.algorithm);
       if (restricted && this.final) throw new Error("This run is complete.");
       if (restricted && move.norm >= move.startNorm) {
         throw new Error(move.norm === move.startNorm
@@ -226,8 +236,8 @@ const DHMath = (() => {
 
   // Breadth-first search counts inversions only. The last, exact division
   // has cost zero. Yield periodically so long custom seeds remain cancellable.
-  function* shortest(f, seed, suffixLength = 0) {
-    if (isCenter(f, seed)) return { distance: 0, hint: null };
+  function* shortest(f, seed, suffixLength = 0, algorithm = "bianchi", trace = false) {
+    if (isCenter(f, seed)) return trace ? { distance: 0, hint: null, path: [] } : { distance: 0, hint: null };
     const seen = new Set([key(f, seed)]);
     let queue = [{ z: seed, hint: null }], depth = 0, work = 0;
     while (queue.length) {
@@ -236,7 +246,7 @@ const DHMath = (() => {
       for (const node of queue) {
         const { z, hint } = node;
         for (const center of choices(f, z)) {
-          const { after } = division(f, element(z.u, z.v), element(z.d), center);
+          const { after } = division(f, element(z.u, z.v), element(z.d), center, algorithm);
           const first = hint ?? center;
           if (isCenter(f, after)) {
             const result = { distance: depth, hint: first };
@@ -247,13 +257,19 @@ const DHMath = (() => {
               for (let i = 1; i < suffixLength; i++) start = start.parent;
               result.suffix = start.z;
             }
+            if (trace) {
+              const path = [center];
+              for (let at = node; at.parent; at = at.parent) path.push(at.center);
+              result.path = path.reverse();
+            }
             return result;
           }
           const id = key(f, after);
           if (!seen.has(id)) {
             seen.add(id);
-            next.push({ z: element(after.u % after.d, after.v % after.d, after.d),
-              hint: first, parent: suffixLength ? node : null });
+            // Preserve the actual lift for replay. Only the visited key
+            // identifies lattice translates, reflections and conjugates.
+            next.push({ z: after, center, hint: first, parent: suffixLength || trace ? node : null });
           }
         }
         if (++work % 64 === 0) yield;
@@ -272,9 +288,33 @@ const DHMath = (() => {
 
   const maxChallenge = 50;
 
-  function* challenge(f, length, previous, random = Math.random) {
+  function* challenge(f, length, previous, random = Math.random, algorithm = "bianchi") {
     if (!Number.isInteger(length) || length < 1 || length > maxChallenge) {
       throw new RangeError("Enter a whole number from 1 to " + maxChallenge + ".");
+    }
+    // Random long DH searches can branch very widely. Work backwards
+    // near half-unit centers with a unique reducing choice instead. Test
+    // uniqueness at each step, then certify the resulting seed by BFS.
+    if (algorithm === "dh" && f.limit > 1n && length > 12) {
+      const center = () => {
+        const v = 5n + 2n * BigInt(Math.floor(3 * random()));
+        return element(-v / 2n - BigInt(random() < .5), v, 2n);
+      };
+      for (let attempt = 0; attempt < 12; attempt++) {
+        yield;
+        let z = center();
+        for (let i = 0; i < length; i++) {
+          const c = center();
+          z = subtract(c, divide(f, element(1n, 0n, 2n), z));
+          const options = choices(f,z);
+          if (options.length !== 1 || !equal(options[0], c) || isCenter(f,z)) break;
+          if (i === length-1) {
+            const seed = inPeriod(z);
+            if (previous && equal(seed, inPeriod(previous))) break;
+            if ((yield* shortest(f,seed,0,algorithm)).distance === length) return seed;
+          }
+        }
+      }
     }
     // Begin with small denominators, then widen the search if the
     // candidates are too easy. Draw all bits even beyond Number precision.
@@ -292,7 +332,7 @@ const DHMath = (() => {
       yield;
       const d = (1n << BigInt(bits)) + draw(bits);
       const z = element(draw(bits + 1) % d, 1n + draw(bits + 1) % (d - 1n), d);
-      const result = yield* shortest(f, z, length);
+      const result = yield* shortest(f, z, length, algorithm);
       if (result.distance < length) {
         if (candidate && attempt >= 5) return candidate;
         bits = Math.min(2 * length + 8, bits + Math.max(1, length - result.distance));
@@ -309,6 +349,21 @@ const DHMath = (() => {
     }
     if (candidate) return candidate;
     throw new Error("Could not find a fresh seed. Try generating again.");
+  }
+
+  function* solution(game, strategy = "shortest") {
+    const run = new Game(game.field, game.seed, game.algorithm, game);
+    if (strategy === "shortest") {
+      const result = yield* shortest(run.field, run.seed, 0, run.algorithm, true);
+      for (const center of result.path) run.play(center);
+    } else {
+      if (strategy === "paper") run.play(element(0n, 1n, 2n));
+      while (!run.final) {
+        run.play(run.available[0]);
+        if (run.moves.length % 64 === 0) yield;
+      }
+    }
+    return run;
   }
 
   // Convert only for plotting or an explicitly approximate readout. Even when
@@ -383,7 +438,7 @@ const DHMath = (() => {
   const sub = index => String(index).replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
   return { element, parseFraction, parseCoordinates, equal, fieldFor, defaultSeed, subtract,
     multiply, divide, normNumerator, position, isCenter, choices, division, shortest,
-    Game, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
+    Game, idealIndex, solution, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DHMath;

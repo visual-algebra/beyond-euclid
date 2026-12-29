@@ -36,7 +36,7 @@
     const run = game, point = run.point;
     if (solutions.has(point)) return;
     solutions.set(point, null);
-    const search = M.shortest(run.field, point);
+    const search = M.shortest(run.field, point, 0, run.algorithm);
     function resume() {
       if (game !== run) return;
       if (game.point !== point && game.seed !== point) {
@@ -131,6 +131,7 @@
   }
 
   function refreshBoard() {
+    el("solve").disabled = placing || !!edit;
     el("geometry").hidden = previewMode() !== "geometry";
     const f = game.field;
     const root = f.m === -1n ? "<mi>i</mi>" : "<msqrt><mrow><mo>−</mo><mn>" + (-f.m) + "</mn></mrow></msqrt>";
@@ -195,11 +196,13 @@
       const title = general ? "Disk center reached in exploration" :
         minimum === k && k ? "Optimal solution!" : "Disk center reached!";
       displayTurn(title, zName(k) + " = " + fmt(game.point) +
-        " is a disk center. The Dedekind–Hasse algorithm ended with zero remainder. " +
+        " is a disk center. The remainder is zero. " +
         count(k) + " · " + (general ? "Minimum with decreasing norms " : "Minimum ") + (minimum ?? "…") + ".",
         !state.restricted ? "Enter center" : k ? "Restart" : "Pick a new seed");
       el("ideal-result").hidden = !checked("show-ideal");
-      setNotation(el("ideal-result"), "I = " + pair(game.a, game.b) + " = " + idealResult());
+      setNotation(el("ideal-result"), game.algorithm === "dh"
+        ? "I₀ = " + pair(game.a,game.b) + ",   I" + M.sub(k+1) + " = " + idealResult()
+        : "I = " + pair(game.a,game.b) + " = " + idealResult());
     } else {
       const status = state.restricted ? "Choose a disk center" : "Explore general inversions";
       const values = el("turn-values");
@@ -298,8 +301,10 @@
       if (!ideals) return;
       const line = document.createElement("span");
       line.className = "history-line ideal-line";
-      appendText(line, "entry-math", "I = " + (b ? pair(a, b) : idealResult()));
-      appendText(line, "norm", "N(I) = " + game.idealNorm);
+      const index = b ? Number(row.dataset.move) + 1 : game.moves.length + 1;
+      const symbol = game.algorithm === "dh" ? name("I", index) : "I";
+      appendText(line, "entry-math", symbol + " = " + (b ? pair(a, b) : idealResult()));
+      appendText(line, "norm", "N(" + symbol + ") = " + (b ? M.idealIndex(game.field,a,b) : norm(a)));
       row.append(line);
     }
     function showDivision(row, i, move) {
@@ -315,11 +320,13 @@
         appendText(row, "entry-division-label", "p" + M.sub(i) + "a" + M.sub(i) + " = q" + M.sub(i) +
           "b" + M.sub(i) + (move.norm ? " − b" + M.sub(i + 1) : ""));
         appendText(row, "entry-math", M.divisionText(game.field, move, output));
-        const coefficients = document.createElement("span");
-        coefficients.className = "coefficients";
-        appendText(coefficients, "entry-math", name("s", i) + " = " + fmt(move.s) + ",");
-        appendText(coefficients, "entry-math", name("t", i) + " = " + fmt(move.t));
-        row.append(coefficients);
+        if (move.s) {
+          const coefficients = document.createElement("span");
+          coefficients.className = "coefficients";
+          appendText(coefficients, "entry-math", name("s", i) + " = " + fmt(move.s) + ",");
+          appendText(coefficients, "entry-math", name("t", i) + " = " + fmt(move.t));
+          row.append(coefficients);
+        }
         appendText(row, "entry-math", name("a", i + 1) + " = " + fmt(move.nextA));
       }
       showIdeal(row, move.nextA, move.norm ? move.nextB : null);
@@ -359,15 +366,22 @@
     plot.showPoint(game.point);
   }
 
-  function resetRun(field, seed) {
-    game = new M.Game(field, seed);
+  function resetRun(field, seed, pair = null, algorithm = game.algorithm) {
+    game = new M.Game(field, seed, algorithm, pair);
+    el("field").value = field.m;
+    if (!pair) setExample(null);
     solutions = new Map();
     placing = false;
     edit = null;
     review = null;
-    setInputs(seed);
+    setInputs(game.seed);
     createLegend();
-    refreshRun();
+    if (mode === "compare" || mode.endsWith("-solution")) {
+      showReplay(false);
+    } else if (mode !== "home") {
+      refreshRun();
+      plot.resetView();
+    }
   }
 
   function commit(center) {
@@ -410,7 +424,7 @@
       setInputs(game.seed);
       refreshRun();
     } else if (game.final && checked("restrict")) {
-      if (game.moves.length) resetRun(game.field, game.seed);
+      if (game.moves.length) resetRun(game.field, game.seed, game);
       else el("place-seed").click();
     } else {
       el("denominator").value = "1";
@@ -427,7 +441,11 @@
   lengthInput.max = String(M.maxChallenge);
   el("challenge-range").textContent = "Choose a whole number from 1 to " + M.maxChallenge + ".";
   el("new-challenge").addEventListener("click", () => {
-    el("challenge-description").textContent = "Generate a seed in R₋" + M.sub(-game.field.m) +
+    el("target-row").hidden = mode !== "compare";
+    el("challenge-target").value = game.algorithm;
+    el("challenge-description").textContent = mode === "compare"
+      ? "Generate one seed for both algorithms. The second route may have a different length."
+      : "Generate a " + Replay.names[game.algorithm] + " challenge in R₋" + M.sub(-game.field.m) +
       " whose shortest reducing route takes exactly this many inversions. The final exact division is automatic.";
     el("challenge-error").textContent = "";
     challengeDialog.showModal();
@@ -437,7 +455,7 @@
 
   let challengeFrame;
   function challengeBusy(busy) {
-    el("challenge-start").disabled = lengthInput.disabled = busy;
+    el("challenge-start").disabled = el("challenge-target").disabled = lengthInput.disabled = busy;
     el("challenge-status").textContent = busy ? "Finding a seed…" : "";
   }
   challengeDialog.addEventListener("close", () => {
@@ -448,7 +466,7 @@
   el("challenge-form").addEventListener("submit", event => {
     event.preventDefault();
     if (lengthInput.disabled) return;
-    const search = M.challenge(game.field, lengthInput.valueAsNumber, game.seed);
+    const search = M.challenge(game.field, lengthInput.valueAsNumber, game.seed, Math.random, el("challenge-target").value);
     el("challenge-error").textContent = "";
     challengeBusy(true);
     function resume() {
@@ -460,8 +478,7 @@
           if (result.done) {
             challengeDialog.close();
             resetRun(game.field, result.value);
-            plot.resetView();
-            if (window.matchMedia("(max-width: 750px)").matches) {
+            if (!el("single").hidden && window.matchMedia("(max-width: 750px)").matches) {
               el("plane").closest(".board").scrollIntoView({ block: "start" });
             }
             return;
@@ -510,7 +527,7 @@
   for (const id of ["seed-u", "seed-v"]) el(id).addEventListener("input", readSeed);
   el("seed-form").addEventListener("submit", event => {
     event.preventDefault();
-    if (!el("apply-seed").disabled) resetRun(game.field, edit?.value ?? game.seed);
+    if (!el("apply-seed").disabled) resetRun(game.field, edit?.value ?? game.seed, edit ? null : game);
   });
 
   el("history-list").addEventListener("click", event => {
@@ -563,5 +580,136 @@
       el("bounds-dialog").close();
     }
   });
-  resetRun(initialField, game.seed);
+  const examples = [
+    {id:"paper-19", m:-19, a:[-39,6], b:[2,14], title:"The ideal changes every time",
+      detail:"Follow (1), (2), (4), (8) in the paper’s first example. Dedekind–Hasse takes two inversions and Bianchi takes five.", paper:true},
+    {id:"paper-43", m:-43, a:[-13,-1], b:[-3,2], title:"Right on the boundary",
+      detail:"In the second paper example, the half-unit disk just misses z₁. Watch a third-unit disk take over.", paper:true},
+    {id:"bianchi-first", m:-19, a:[-3,14], b:[25,0], title:"Bianchi gets there first",
+      detail:"Both start at the same half-unit disk. Bianchi needs two inversions and Dedekind–Hasse needs four."},
+    {id:"long-jumps", m:-19, a:[42,40], b:[105,0], title:"Fewer steps, more distance",
+      detail:"Dedekind–Hasse reaches a center in five inversions, yet travels farther than Bianchi does in nine."},
+    {id:"greedy", m:-67, a:[2,5], b:[13,0], title:"The smallest remainder costs a move",
+      detail:"Switch from Shortest route to Smallest remainder. Both paths take an extra inversion."},
+    {id:"shortcut", m:-19, a:[-2,3], b:[6,0], title:"The original Bianchi puzzle",
+      detail:"Try ω/2 followed by (1 + ω)/2 in Bianchi. Then look for the single inversion that beats this route."},
+    {id:"original-43", m:-43, a:[-2,4], b:[9,0], title:"Two ways out",
+      detail:"Try ω/2 followed by (1 + ω)/3 with Bianchi. Compare your path with the shortest solution."},
+    {id:"same", m:-2, a:[-2,1], b:[5,0], title:"Two identical paths",
+      detail:"Every disk has radius one. With s = 0 and t = 1, both rules give exactly the same sequence."}
+  ];
+  const inputPair = item => {
+    const value = coords => M.element(...coords.map(BigInt));
+    return {a:value(item.a), b:value(item.b)};
+  };
+  let mode = "home", example = null, fresh = true;
+  function setExample(item) {
+    if (!item && example && location.hash === "#" + example.id) {
+      history.replaceState(null,"","#compare");
+    }
+    example = item;
+    const paper = el("strategy").querySelector('[value="paper"]');
+    paper.disabled = paper.hidden = !item?.paper;
+    el("strategy").value = item?.paper ? "paper" : "shortest";
+  }
+  function showReplay(auto) {
+    el("example-note").hidden = !example || (example.paper && el("strategy").value !== "paper") ||
+      (!example.paper && el("strategy").value !== "shortest" && example.id !== "greedy");
+    el("example-note").textContent = example ? example.title + " · " + example.detail : "";
+    Replay.start(game,mode === "compare",auto);
+  }
+  function navigate() {
+    Replay.stop();
+    const key = location.hash.slice(1);
+    const item = fresh && key === "compare" ? examples[0] : examples.find(e => e.id === key);
+    mode = item ? "compare" : ["bianchi","dh","compare","bianchi-solution","dh-solution"].includes(key) ? key : "home";
+    const algorithm = mode.startsWith("dh") ? "dh" : "bianchi";
+    const single = mode === "dh" || mode === "bianchi";
+    el("home").hidden = mode !== "home";
+    el("single").hidden = !single;
+    el("viewer").hidden = single || mode === "home";
+    for (const link of el("modes").querySelectorAll("a")) {
+      if (link.hash.slice(1) === mode.replace("-solution","")) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    }
+    window.scrollTo(0,0);
+    if (mode === "home") return;
+    fresh = false;
+    el("algorithm-title").textContent = Replay.names[algorithm];
+    el("algorithm-detail").textContent = algorithm === "dh"
+      ? "Carry b forward and preserve the ideal class." : "Use sq + tp = 1 to preserve the ideal.";
+    el("bianchi-rule").hidden = algorithm !== "bianchi";
+    el("dh-rule").hidden = algorithm !== "dh";
+    if (item) {
+      setExample(item);
+      resetRun(M.fieldFor(BigInt(item.m)),null,inputPair(item),algorithm);
+    } else if (mode.endsWith("-solution")) {
+      if (game.algorithm !== algorithm) game = new M.Game(game.field,null,algorithm,game);
+      showReplay(true);
+    } else if (single && game.algorithm === algorithm && !edit && !placing) {
+      el("field").value = game.field.m;
+      setInputs(game.seed);
+      createLegend();
+      refreshRun();
+      plot.resetView();
+    } else resetRun(game.field,game.seed,game,algorithm);
+  }
+  for (const list of document.querySelectorAll(".examples")) {
+    for (const item of examples) {
+      const link = document.createElement("a");
+      link.href = "#" + item.id;
+      link.innerHTML = '<span class="ring-tag">R₋' + M.sub(-item.m) + '</span><span><strong>' + item.title +
+        '</strong><small>' + item.detail + '</small></span><span aria-hidden="true">→</span>';
+      link.onclick = () => {
+        el("examples-dialog").close();
+        if (location.hash === link.hash) navigate();
+      };
+      list.append(link);
+    }
+  }
+  el("examples-menu").onclick = () => el("examples-dialog").showModal();
+  el("solve").onclick = () => { location.hash = game.algorithm + "-solution"; };
+  el("return-game").onclick = () => { location.hash = game.algorithm; };
+  el("generate").onclick = () => el("new-challenge").click();
+  el("strategy").onchange = () => showReplay(false);
+  for (const select of [el("pair-field"),el("replay-field")]) select.innerHTML = el("field").innerHTML;
+  el("replay-field").onchange = event => {
+    const field = M.fieldFor(BigInt(event.target.value));
+    resetRun(field,M.defaultSeed(field));
+  };
+  for (const button of document.querySelectorAll("[data-pair]")) button.onclick = () => {
+    el("pair-field").value = game.field.m;
+    for (const key of ["au","av","bu","bv"]) el(key).value = game[key[0]][key[1]];
+    el("pair-error").textContent = "";
+    el("pair-dialog").showModal();
+  };
+  el("pair-form").onsubmit = event => {
+    event.preventDefault();
+    try {
+      const read = key => {
+        const z = M.parseCoordinates(el(key+"u").value,el(key+"v").value);
+        if (z.d !== 1n) throw new Error("Use integer coefficients for a₀ and b₀.");
+        return z;
+      };
+      const a = read("a"), b = read("b");
+      if (!b.u && !b.v) throw new Error("The denominator b₀ must be nonzero.");
+      el("pair-dialog").close();
+      setExample(null);
+      resetRun(M.fieldFor(BigInt(el("pair-field").value)),null,{a,b});
+    } catch (error) { el("pair-error").textContent = error.message; }
+  };
+
+  // The home illustrations use actual paths on the same lattice as the game.
+  const illustrations = [["bianchi",2],["dh",0],["bianchi",0]];
+  for (const [i,id] of ["bianchi","dh","compare"].entries()) {
+    const [alg,index] = illustrations[i], item = examples[index];
+    const seed = new M.Game(initialField,null,alg,inputPair(item));
+    const route = M.solution(seed);
+    let r;
+    do { r = route.next(); } while (!r.done);
+    Replay.drawArt(id+"-art",r.value);
+  }
+  setExample(null);
+  window.addEventListener("hashchange",navigate);
+  navigate();
 })();

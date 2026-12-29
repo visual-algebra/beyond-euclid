@@ -85,6 +85,7 @@ class DHPlot {
     this.pointers = new Map();
     this.positions = new WeakMap();
     this.hover = null;
+    if (!handlers) return; // Replay and export supply their own viewport.
     this.resetView();
     this.resizeObserver = new ResizeObserver(() => this.invalidate());
     this.resizeObserver.observe(canvas);
@@ -134,7 +135,13 @@ class DHPlot {
   }
 
   layout() {
-    const { clientWidth: w, clientHeight: h } = this.canvas;
+    const { clientWidth: w, clientHeight: h } = this.size ?? this.canvas;
+    if (this.state.art) {
+      const { x, y, spanY } = this.view, scale = h / spanY;
+      return { left: 0, top: 0, width: w, height: h, right: w, bottom: h, scale,
+        xMin: x - w / (2 * scale), xMax: x + w / (2 * scale),
+        yMin: y - spanY / 2, yMax: y + spanY / 2, originX: w / 2 - x * scale, originY: h / 2 + y * scale };
+    }
     const leftMargin = w < 520 ? 39 : 45;
     const availableW = Math.max(1, w - leftMargin - 17);
     const availableH = Math.max(1, h - 52);
@@ -170,9 +177,9 @@ class DHPlot {
 
   draw() {
     const { canvas, ctx } = this;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const { clientWidth: w, clientHeight: h } = this.size ?? canvas;
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = this.size?.dpr ?? Math.min(window.devicePixelRatio || 1, 3);
     if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
     if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
@@ -196,7 +203,7 @@ class DHPlot {
     ctx.stroke();
     this.drawMoves(box);
     ctx.restore();
-    this.drawLabels(box, step);
+    if (!this.state.art) this.drawLabels(box, step);
   }
 
   drawCover(box, dpr) {
@@ -377,7 +384,7 @@ class DHPlot {
     const opacity = i => this.state.fadeMoves ? Math.max(.10, .45 * .71 ** Math.abs(focus - i)) : 1;
     const result = focus + 1;
     // Each inversion exchanges the inside of the red disk with the
-    // outside of the blue disk. Both have radius 1/p.
+    // outside of the blue disk. The image radius is 1/p for Bianchi and 1 for DH.
     for (let i = 0; i < focus; i++) {
       ctx.globalAlpha = opacity(i);
       this.disk(moves[i].center, box, "#b13d38", null, 1.5);
@@ -438,6 +445,18 @@ class DHPlot {
         ctx.stroke();
         this.drawDot({ p, radius, color: hint ? "#885403" : "#1f533e", opacity: 1 });
       }
+    }
+    const transit = this.state.transit;
+    if (transit) {
+      const from = this.screen(transit.move.before, box), to = this.screen(transit.move.after, box);
+      const x = from.x + transit.t * (to.x - from.x), y = from.y + transit.t * (to.y - from.y);
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(x, y);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#6144a3";
+      ctx.stroke();
+      this.drawDot({p:{x, y}, color:"#6144a3", radius:6, opacity:1});
     }
     if (hover?.geometry) InversionGeometry.draw(this, box, hover);
     if (hover?.destination) this.drawDestination(hover.destination, box);
@@ -583,7 +602,7 @@ class DHPlot {
         hit.label === this.hover.label && DHMath.equal(hit.value, this.hover.value))) return;
     const { game, preview, canPlay } = this.state;
     if (preview && canPlay && hit?.kind === "center" && !hit.blocked) {
-      const move = DHMath.division(game.field, game.currentA, game.currentB, hit.value);
+      const move = DHMath.division(game.field, game.currentA, game.currentB, hit.value, game.algorithm);
       if (move.after) {
         hit.destination = move.after;
         hit.endCenter = move.endCenter;
