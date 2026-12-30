@@ -11,6 +11,12 @@
   const pair = (a, b) => "(" + fmt(a) + ", " + fmt(b) + ")";
   const count = k => k + (k === 1 ? " inversion" : " inversions");
   const norm = a => M.normNumerator(game.field, a);
+  const motion = el("game-motion"), speed = el("game-speed");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) motion.value = "step";
+  for (const [setting,id] of [[motion,"motion"],[speed,"speed"]]) {
+    setting.addEventListener("change", () => { el(id).value = setting.value; });
+    el(id).addEventListener("change", () => { setting.value = el(id).value; });
+  }
   const incoming = SeedLink.read(M);
   const initialField = M.fieldFor(-19n);
   let game = incoming ? new M.Game(incoming.field,null,"bianchi",incoming)
@@ -172,7 +178,7 @@
   }
 
   function idealResult() {
-    const generator = game.final.nextA;
+    const generator = game.principal(game.final.nextA,game.final.nextB);
     const ring = "R₋" + M.sub(-game.field.m);
     return "(" + fmt(generator) + ")" +
       (norm(generator) === 1n ? " = " + ring : "");
@@ -305,7 +311,7 @@
       line.className = "history-line ideal-line";
       const index = b ? Number(row.dataset.move) + 1 : game.moves.length + 1;
       const symbol = game.algorithm === "dh" ? name("I", index) : "I";
-      appendText(line, "entry-math", symbol + " = " + (b ? pair(a, b) : idealResult()));
+      appendText(line, "entry-math", symbol + " = " + (b ? pair(a, b) + " = (" + fmt(game.principal(a,b)) + ")" : idealResult()));
       appendText(line, "norm", "N(" + symbol + ") = " + (b ? M.idealIndex(game.field,a,b) : norm(a)));
       row.append(line);
     }
@@ -388,6 +394,7 @@
 
   function commit(center) {
     if (!boardState().canPlay) return false;
+    const origin = { ...plot.view };
     try {
       game.play(center, checked("restrict"));
     } catch (error) {
@@ -396,6 +403,7 @@
       return false;
     }
     refreshRun();
+    plot.animateMove(origin, motion.value, Number(speed.value));
     return true;
   }
 

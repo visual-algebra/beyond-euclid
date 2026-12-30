@@ -185,6 +185,29 @@ const DHMath = (() => {
       gcd(cross(a, b), cross(a, multiply(f, element(0n, 1n), b))));
   }
 
+  // Compute a generator independently of the displayed algorithm. Use
+  // the full PID cover even when the Euclidean comparison gets stuck.
+  function generator(field, a, b) {
+    const f = fieldFor(field.m);
+    while (b.u || b.v) {
+      const z = divide(f,a,b);
+      const center = isCenter(f,z) ? z : choices(f,z)[0];
+      const step = division(f,a,b,center,"bianchi");
+      a = step.nextA;
+      b = step.nextB;
+    }
+    // Choose a consistent associate among ±1 and the extra units of
+    // the Gaussian and Eisenstein rings. In particular show (1) for R.
+    let best = a;
+    const unit = f.m === -1n || f.m === -3n ? element(0n,1n) : element(-1n);
+    const order = f.m === -1n ? 4 : f.m === -3n ? 6 : 2;
+    for (let i=1; i<order; i++) {
+      a = multiply(f,a,unit);
+      if (a.u > best.u || (a.u === best.u && a.v > best.v)) best = a;
+    }
+    return best;
+  }
+
   class Game {
     constructor(field, seed, algorithm = "bianchi", pair = null) {
       this.field = coverFor(field, algorithm);
@@ -192,9 +215,20 @@ const DHMath = (() => {
       this.a = pair?.a ?? element(seed.u, seed.v);
       this.b = pair?.b ?? element(seed.d);
       this.seed = pair ? divide(field, this.a, this.b) : seed;
+      this.generators = new WeakMap();
       this.idealNorm = idealIndex(field, this.a, this.b);
       this.moves = [];
       this.refresh();
+    }
+
+    principal(a,b) {
+      // A non-DH step is unimodular, so reuse the starting generator.
+      if (this.algorithm !== "dh") { a = this.a; b = this.b; }
+      const cached = this.generators.get(b);
+      if (cached?.a === a) return cached.value;
+      const value = generator(this.field,a,b);
+      this.generators.set(b,{a,value});
+      return value;
     }
 
     refresh() {
@@ -453,7 +487,7 @@ const DHMath = (() => {
   const sub = index => String(index).replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
   return { element, parseFraction, parseCoordinates, equal, fieldFor, defaultSeed, subtract,
     multiply, divide, normNumerator, position, isCenter, choices, division, shortest,
-    Game, idealIndex, solution, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
+    Game, generator, idealIndex, solution, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DHMath;

@@ -455,3 +455,12 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
   .rules tbody td:nth-child(3)::before { content:"Preserves"; }
   .rules tbody td:nth-child(4)::before { content:"Guaranteed termination"; }
 }
+
+.move-settings, .move-settings label { display:flex; align-items:center; gap:6px; font-size:13px; flex-wrap:wrap; }
+.move-settings { justify-content:space-between; margin-block:6px; gap:8px; }
+.move-settings select { font-size:13px; padding:5px 4px; width:auto; }
+
+#export { display:inline-flex; align-items:center; gap:6px; }
+#play { min-width:132px; white-space:nowrap; }
+.trajectory .current { font-size:17px; }
+.ledger .principal { display:block; font-size:15px; color:var(--green); }

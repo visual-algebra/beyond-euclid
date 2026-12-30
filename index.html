@@ -138,7 +138,7 @@
           <msub><mi>s</mi><mi>k</mi></msub><msub><mi>q</mi><mi>k</mi></msub><mo>+</mo><msub><mi>t</mi><mi>k</mi></msub><msub><mi>p</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn>
         </math>
       </div>
-      <div class="actions"><button data-pair>Enter pair</button><button id="solve" class="primary">See solution</button></div>
+      <div class="actions"><button data-pair>Enter pair</button><button id="solve" class="primary">▶ Play solution</button></div>
     </div>
     <div class="workspace">
       <div class="board-column">
@@ -221,7 +221,11 @@
           <div class="play-options">
             <label><input type="checkbox" id="restrict" checked>Only disks containing the point</label>
             <label><input type="checkbox" id="highlight" checked>Highlight available centers</label>
-            <fieldset class="preview-options">
+            <div class="move-settings">
+            <label>Point motion <select id="game-motion"><option value="curve">Curved path</option><option value="line">Straight path</option><option value="step">Step by step</option></select></label>
+            <label>Speed <select id="game-speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+          </div>
+          <fieldset class="preview-options">
               <legend>Preview</legend>
               <div class="preview-choices">
                 <label><input type="radio" name="preview" value="destination" checked><span><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 13Q3 3 13 4M9 1l5 3-4 4"/></svg>Next destination</span></label>
@@ -272,11 +276,11 @@
       </div>
       <p id="example-note" hidden></p>
       <div class="player panel">
-        <button id="play" class="primary">See solution</button>
+        <button id="play" class="primary">▶ Play solution</button>
         <button id="rewind" aria-label="Restart solution" title="Restart">↺</button>
-        <button id="previous" aria-label="Previous division">←</button>
+        <button id="previous" title="Previous division" aria-label="Previous division">←</button>
         <input type="range" id="step" step="0.01" min="0" value="0" aria-label="Division number">
-        <button id="next" aria-label="Next division">→</button>
+        <button id="next" title="Next division" aria-label="Next division">→</button>
         <output id="progress" for="step"></output>
         <select id="motion" aria-label="Point motion" title="Point motion">
           <option value="curve">Curved path</option>
@@ -285,11 +289,11 @@
         </select>
         <select id="speed" aria-label="Playback speed"><option value="0.5">½× speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option></select>
         <select id="strategy" aria-label="Selection rule"><option value="shortest">Shortest route</option><option value="greedy">Smallest remainder</option><option value="paper">Paper route</option></select>
-        <button id="export">↓ Export</button>
+        <button id="export" title="Download GIF or MP4"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download</button>
       </div>
       <p id="replay-status" role="status"></p>
       <div id="runs"></div>
-      <p id="explain-count">One division per step. The final exact division adds no inversion. Paths illustrate motion between successive points. Jump lengths always use the straight-line distance.</p>
+      <p id="explain-count">Press Play solution or use the arrows to reveal one division at a time. The final exact division adds no inversion. Iₖ = (g) means that g generates the ideal (aₖ, bₖ). Paths illustrate motion between successive points. Jump lengths always use the straight-line distance.</p>
     </section>
   </main>
   <dialog id="origin-0" aria-labelledby="origin-title-0">
@@ -379,7 +383,7 @@
       <h3>Choose a challenge</h3>
       <p>Select a field and choose <b>New challenge</b>. Enter the number of inversions you want the shortest solution to take. The app checks the minimum using only disks that strictly contain the point. You can replay the seed with Restart.</p>
       <h3>Compare solutions</h3>
-      <p>Choose <b>See solution</b> to replay from the starting pair. <b>Compare</b> uses the same starting pair for any two or all three algorithms. When generating a comparison, choose a generalized algorithm for the requested minimum. The others run independently.</p>
+      <p>In either game, choose <b>Play solution</b> to replay from the starting pair. In Compare, press <b>Play solution</b> to animate the paths and reveal each row. The arrows move one division at a time. Choose <b>Download</b> to save the full animation. <b>Compare</b> uses the same starting pair for any two or all three algorithms. When generating a comparison, choose a generalized algorithm for the requested minimum. The others run independently.</p>
       <p><b>Euclidean</b> uses only unit disks and stops at a quadratic integer. In a gap or on an uncovered boundary there is no strictly reducing quotient. If the shortest-route search exhausts every reducing choice, the panel shows one path to a dead end. To try quotients that keep or increase the norm, open the same seed in Euclid’s trap.</p>
       <p><b>Shortest route</b> searches all reducing choices breadth first. <b>Smallest remainder</b> minimizes the next denominator norm at each step. Ties favor smaller p, then lower rows, then smaller real parts. On Paper route, the two generalized algorithms start at ω/2 and then minimize the next norm. Euclidean always uses unit disks. Change the rule to explore other routes.</p>
       <p>Choose Curved path or Straight path to watch the point travel, or Step by step to jump between positions. Drag the slider to pause mid-move. The arrows advance by whole divisions. Exports use the selected motion and speed. Distances use the actual plotted points and depend on the chosen route and Bézout coefficients. Export a looping GIF or, where supported, an MP4.</p>

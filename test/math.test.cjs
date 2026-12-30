@@ -341,3 +341,23 @@ test("Euclidean exact division requires a lattice point, and gaps do not produce
   assert.equal(success.moves.length,1);
   assert.equal(success.final.norm,0n);
 });
+
+test("principal generators divide both entries and have the ideal index", () => {
+  for (const m of rings) {
+    const f = fieldFor(m);
+    for (const alg of ["bianchi","euclidean","dh"]) {
+      const game = new Game(f,null,alg,{a:e(-39n,6n),b:e(2n,14n)});
+      const run = finish(M.solution(game));
+      const pairs = [[run.a,run.b], ...run.moves.map(s=>[s.nextA,s.nextB])];
+      if (run.final) pairs.push([run.final.nextA,run.final.nextB]);
+      const gens = pairs.map(([a,b])=>{
+        const g = run.principal(a,b);
+        assert.equal(M.divide(f,a,g).d,1n);
+        assert.equal(M.divide(f,b,g).d,1n);
+        assert.equal(M.normNumerator(f,g),M.idealIndex(f,a,b));
+        return g;
+      });
+      if (m===-19n && alg==="dh") assert.deepEqual(gens,[e(1n),e(2n),e(4n),e(8n)]);
+    }
+  }
+});

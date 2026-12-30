@@ -92,7 +92,17 @@ class DHPlot {
     this.bindNavigation();
   }
 
+  animateMove(origin, style, speed) {
+    if (style === "step") return;
+    const move = this.state.game.moves.at(-1);
+    this.flight = { move, origin, curved:style === "curve", start:performance.now(), duration:950/speed };
+    this.setHover(null);
+    this.invalidate();
+  }
+
   setState(state) {
+    if (this.flight && (state.review !== null || state.draft || state.placing ||
+        state.game.moves.at(-1) !== this.flight.move)) this.flight = null;
     const newField = state.game.field !== this.state.game.field;
     this.state = state;
     this.setHover(null);
@@ -185,7 +195,22 @@ class DHPlot {
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
     ctx.fillStyle = "#fcfcf6";
     ctx.fillRect(0, 0, w, h);
+    // Follow the moving point with the camera on off-screen jumps.
+    // Keep the actual viewport at the target for navigation and undo.
+    const target = this.view;
+    if (this.flight) {
+      const {origin,start,duration} = this.flight;
+      const elapsed = Math.max(0, (performance.now()-start)/duration);
+      if (elapsed >= 1) this.flight = null;
+      else {
+        const t = elapsed*elapsed*(3-2*elapsed);
+        this.flight.t = t;
+        this.view = {...target, x:origin.x+(target.x-origin.x)*t, y:origin.y+(target.y-origin.y)*t};
+        this.invalidate();
+      }
+    }
     const box = this.layout(), step = niceTickStep(box.scale);
+    this.view = target;
     ctx.save();
     ctx.beginPath();
     ctx.rect(box.left, box.top, box.width, box.height);
@@ -391,7 +416,7 @@ class DHPlot {
       this.disk(moves[i].endCenter, box, "#245eae", null, 1.5, true);
     }
     ctx.globalAlpha = 1;
-    const hover = this.hover;
+    const hover = this.flight ? null : this.hover;
     if (active) {
       if (hover?.endCenter && this.state.fadeMoves) ctx.globalAlpha = .27;
       this.disk(active.center, box, "#bd433b", "rgba(211,67,58,.10)", 2.6);
@@ -406,7 +431,7 @@ class DHPlot {
       this.disk(hover.value, box, hover.blocked ? "#9e7160" : "#234e3d",
         "rgba(42,89,63,.09)", 2.1, true);
     }
-    if (game.final && review === null && !draft) {
+    if (!this.flight && game.final && review === null && !draft) {
       this.disk(game.point, box, "#26734c", "rgba(49,133,78,.10)", 2.4);
     }
     for (let i = 0; i < result; i++) {
@@ -417,7 +442,7 @@ class DHPlot {
     ctx.globalAlpha = 1;
     if (active) mark(active.before, box, "z" + DHMath.sub(focus), "#b13d38", 4.4, true, true);
     const transit = this.state.transit;
-    mark(point(result), box, "z" + DHMath.sub(result), active ? "#184e9c" : "#b53630",
+    if (!this.flight) mark(point(result), box, "z" + DHMath.sub(result), active ? "#184e9c" : "#b53630",
       transit ? 4 : POINT_RADIUS, false, !!transit);
     const preview = hover?.kind === "seed" ? hover.value : draft;
     if (preview) mark(preview, box, "z₀′", "#9c5f2d", 4.5, true, true);
@@ -428,10 +453,10 @@ class DHPlot {
         this.arrow(move, box);
       });
       ctx.globalAlpha = 1;
-      if (active) this.arrow(active, box);
+      if (active && !this.flight) this.arrow(active, box);
     }
     ctx.globalAlpha = 1;
-    if (this.state.canPlay) {
+    if (this.state.canPlay && !this.flight) {
       for (const c of game.available) {
         const hint = this.state.hint && DHMath.equal(c, this.state.hint);
         if (!this.state.highlight && !hint) continue;
@@ -452,6 +477,7 @@ class DHPlot {
     if (hover?.destination) this.drawDestination(hover.destination, box);
     for (const item of marks) this.drawDot(item);
     for (const item of marks) this.drawLabel(item, box);
+    if (this.flight) this.drawTransit(this.flight, box);
     ctx.globalAlpha = 1;
     if (transit) this.drawTransit(transit, box);
   }
@@ -625,6 +651,7 @@ class DHPlot {
   }
 
   setHover(hit) {
+    if (this.flight) hit = null;
     this.canvas.dataset.cursor = this.state.placing ? "pick" : hit?.blocked ? "blocked" : hit && !hit.interior ? "choose" : "";
     if (hit === this.hover || (hit && this.hover && hit.kind === this.hover.kind &&
         hit.label === this.hover.label && DHMath.equal(hit.value, this.hover.value))) return;
@@ -648,6 +675,11 @@ class DHPlot {
 
   bindNavigation() {
     const canvas = this.canvas;
+    for (const type of ["pointerdown","wheel","keydown"]) {
+      canvas.addEventListener(type, () => {
+        if (this.flight) { this.flight = null; this.invalidate(); }
+      }, {passive:true});
+    }
     const position = event => {
       const rect = canvas.getBoundingClientRect();
       return { x: event.clientX - rect.left, y: event.clientY - rect.top };

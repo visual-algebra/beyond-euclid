@@ -30,9 +30,9 @@ Enter a starting pair to preserve its ideal exactly. In either game, you can als
 
 **New challenge** generates a seed with a requested minimum of 1 to 50 inversions. In a comparison, choose which generalized algorithm has that minimum. **Show an optimal move** uses breadth-first search. Uncheck **Only disks containing the point** to explore boundary and exterior moves. These need not reduce the norm. Hints and minima always use strictly reducing choices.
 
-**See solution** starts at the initial pair. **Shortest route** searches by inversion count. **Smallest remainder** minimizes the next denominator norm. For the generalized algorithms, **Paper route** starts with $ω/2$ and then uses the smallest remainder. Equal immediate norms are ordered by denominator, row, then real coordinate. The comparison measures consecutive jumps $|z_{k+1}-z_k|$ along the displayed routes in the complex plane. These distances can depend on the Bézout lift. They are independent of pan and zoom.
+**Play solution** starts at the initial pair. **Shortest route** searches by inversion count. **Smallest remainder** minimizes the next denominator norm. For the generalized algorithms, **Paper route** starts with $ω/2$ and then uses the smallest remainder. Equal immediate norms are ordered by denominator, row, then real coordinate. The comparison measures consecutive jumps $|z_{k+1}-z_k|$ along the displayed routes in the complex plane. These distances can depend on the Bézout lift. They are independent of pan and zoom.
 
-Use the slider, arrow buttons or table rows to inspect a division. **Export** renders a looping GIF or a full HD MP4 in browsers with H.264 WebCodecs support. Encoding runs locally.
+Use the slider, arrow buttons or table rows to inspect a division. **Download** renders a looping GIF or a full HD MP4 in browsers with H.264 WebCodecs support. Encoding runs locally.
 
 ## Implementation
 

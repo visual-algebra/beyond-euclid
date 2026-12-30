@@ -68,7 +68,7 @@ const Replay = (() => {
     return {
       title:!n ? "Seed" : move.norm ? "Inversion " + n : "Exact division",
       center:move ? fraction(move.center) : "—",
-      pair:pair(a,b), norm:M.normNumerator(run.field,b), index:M.idealIndex(run.field,a,b),
+      ideal:"(" + M.format(run.principal(a,b)) + ")", pair:pair(a,b), norm:M.normNumerator(run.field,b), index:M.idealIndex(run.field,a,b),
       point:move ? move.after : run.seed,
       coefficients:move?.s ? "s = " + M.format(move.s) + ", t = " + M.format(move.t) : ""
     };
@@ -113,11 +113,16 @@ const Replay = (() => {
     const body = card.querySelector("tbody");
     track.rows = track.entries.map((e,n) => {
       const row = body.insertRow();
+      row.hidden = n > 0;
       const jump = document.createElement("button");
       jump.textContent = n;
       jump.setAttribute("aria-label", "Show " + title + " " + e.title.toLowerCase());
       row.insertCell().append(jump);
       for (const value of [e.center,e.pair,e.norm,e.index]) row.insertCell().textContent = value;
+      const principal = document.createElement("span");
+      principal.className = "principal";
+      principal.textContent = "I" + M.sub(n) + " = " + e.ideal;
+      row.cells[2].append(principal);
       row.onclick = () => seek(n);
       return row;
     });
@@ -132,6 +137,7 @@ const Replay = (() => {
       const n = Math.min(Math.floor(time),steps(track.run));
       if (track.selected === n) continue;
       track.rows[track.selected]?.classList.remove("selected");
+      track.rows.forEach((row,i) => { row.hidden = i > n; });
       track.rows[n].classList.add("selected");
       const rect = track.rows[n].getBoundingClientRect(), box = track.ledger.getBoundingClientRect();
       if (rect.top < box.top+32 || rect.bottom > box.bottom) {
@@ -139,7 +145,7 @@ const Replay = (() => {
       }
       track.selected = n;
       const e = track.entries[n];
-      track.caption.textContent = e.title + "  ·  " + (e.point ? "z" + M.sub(n) + " = " + fraction(e.point) :
+      track.caption.textContent = e.title + "  ·  I" + M.sub(n) + " = " + e.ideal + "  ·  " + (e.point ? "z" + M.sub(n) + " = " + fraction(e.point) :
         "b" + M.sub(n) + " = 0") + (e.coefficients ? "  ·  " + e.coefficients : "");
     }
     el("step").value = time;
@@ -150,7 +156,7 @@ const Replay = (() => {
   function pause() {
     cancelAnimationFrame(frame);
     frame = null;
-    el("play").textContent = !time ? "See solution" : time >= length ? "Replay" : "Resume";
+    el("play").textContent = !time ? "▶ Play solution" : time >= length ? "↻ Replay" : "▶ Resume";
   }
   function seek(t) {
     time = Math.max(0,Math.min(length,t));
@@ -160,10 +166,11 @@ const Replay = (() => {
   function play() {
     if (frame) return pause();
     if (time >= length) time = 0;
-    previous = performance.now();
-    el("play").textContent = "Pause";
+    previous = null;
+    el("play").textContent = "Ⅱ Pause";
+    paint();
     function tick(now) {
-      time = Math.min(length,time + Math.min(120,now - previous)*speed());
+      time = Math.min(length,time + Math.max(0, Math.min(120,now - (previous ?? now)))*speed());
       previous = now;
       paint();
       if (time >= length) pause();
@@ -249,7 +256,7 @@ const Replay = (() => {
           ctx.fillText(label+(n ? (run.algorithm === "euclidean" ? "    q = " : "    q/p = ")+e.center : ""),x,470,width-35);
           ctx.font = "19px Georgia";
           ctx.fillText("(a, b) = "+e.pair,x,495,width-35);
-          ctx.fillText("N(b) = "+e.norm+"      N(I) = "+e.index,x,520,width-35);
+          ctx.fillText("I = "+e.ideal+"    N(b) = "+e.norm+"    N(I) = "+e.index,x,520,width-35);
         }
         ctx.fillStyle="#224f40";
         ctx.fillRect(0,535,960*t,5);
