@@ -438,17 +438,20 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
   .triple .trajectory header { flex-direction:column; align-items:start; justify-content:start; align-content:start; }
 }
 
-@media (max-width:480px) {
-  .rules table { table-layout:fixed; width:100%; overflow-wrap:anywhere; }
-  .rules th,.rules td { padding:8px 2px; }
-  .rules th:nth-child(1) { width:25%; }
-  .rules th:nth-child(2) { width:28%; }
-  .rules th:nth-child(3) { width:21%; }
+.rules .origin { color:var(--green); background:transparent; padding:5px 0; border:0; font:inherit; text-decoration:underline; text-underline-offset:3px; }
+.rules thead th:last-child { width:14%; }
+@media (max-width:1200px) {
+  .rules { grid-template-columns:minmax(0,1fr); gap:14px; }
 }
-
-@media (max-width:370px) {
-  .rules thead { font-size:10px; }
-  .rules th:nth-child(1) { width:24%; }
-  .rules th:nth-child(2) { width:27%; }
-  .rules th:nth-child(3) { width:22%; }
+@media (max-width:580px) {
+  .rules table,.rules tbody { display:block; }
+  .rules thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .rules tbody tr { display:grid; grid-template-columns:1fr auto; align-items:center; padding:8px 0; font-size:14px; }
+  .rules tbody th { font-size:16px; }
+  .rules tbody td:last-child { grid-area:1/2; text-align:right; }
+  .rules tbody td:not(:last-child) { grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between; gap:4px; padding-block:3px; }
+  .rules tbody td::before { font:12px var(--sans); color:var(--muted); }
+  .rules tbody td:nth-child(2)::before { content:"Next pair"; }
+  .rules tbody td:nth-child(3)::before { content:"Preserves"; }
+  .rules tbody td:nth-child(4)::before { content:"Guaranteed termination"; }
 }
