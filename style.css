@@ -472,7 +472,13 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 @media (max-width:660px) {
   #modes > * { flex:auto; }
 }
-@media (max-width:370px) {
+@media (max-width:425px) {
   #modes { display:grid; grid-template-columns:auto 1fr 1fr; }
-  #modes a:first-child { grid-row:span 2; height:100%; padding-inline:12px; }
+  #modes a:first-child { grid-row:span 2; }
+}
+#modes #home-link { color:var(--green); border:0; background:transparent; gap:5px; padding:7px; }
+#modes #home-link:hover { background:var(--soft); }
+@media (max-width:660px) {
+  #modes #home-link { padding:3px; gap:3px; }
+  #home-link svg { width:14px; height:14px; }
 }
