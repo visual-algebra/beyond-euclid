@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f5ee">
   <title>Beyond Euclid · Visual Algebra</title>
-  <link rel="stylesheet" href="style.css?v=app-menu">
+  <link rel="stylesheet" href="style.css?v=rings">
   <script defer src="seed-link.js"></script>
   <script defer src="math.js?v=euclid1"></script>
   <script defer src="geometry.js"></script>
@@ -14,7 +14,8 @@
   <script defer src="animation-export.js"></script>
   <script defer src="replay.js?v=euclid1"></script>
   <script defer src="builder.js?v=euclid1"></script>
-  <script defer src="app.js?v=app-menu"></script>
+  <script defer src="rings.js?v=dots"></script>
+  <script defer src="app.js?v=rings"></script>
   <script async src="https://gc.zgo.at/count.js" data-goatcounter="https://visual-algebra.goatcounter.com/count"></script>
   <style>
     .va-footer .va-author, .va-footer .va-social { display: flex; align-items: center; justify-content: center }
@@ -85,6 +86,7 @@
         </div>
         <a href="#compare">Compare</a>
         <button id="examples-menu" aria-haspopup="dialog">Examples ▾</button>
+        <button id="open-rings" aria-haspopup="dialog"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>Ring gallery</button>
         <a id="trap-link" href="../euclids-trap/" target="_blank" rel="noopener noreferrer" title="Open Euclid’s Trap in a new tab"><span>Euclid’s Trap</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></a>
         <a id="covers-link" href="../division-covers/" target="_blank" rel="noopener noreferrer" title="Open Division Covers in a new tab"><span>Division Covers</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></a>
       </nav>
@@ -458,6 +460,13 @@
         <span id="challenge-status" role="status"></span>
       </div>
     </form>
+  </dialog>
+  <dialog id="ring-gallery" aria-labelledby="ring-title">
+    <div class="dialog-head"><h2 id="ring-title">Ring gallery</h2><button class="close-dialog" aria-label="Close">×</button></div>
+    <p id="ring-note"></p>
+    <div id="ring-algorithms"><button>Euclidean</button><button>Bianchi</button><button>Dedekind–Hasse</button></div>
+    <div id="ring-switch"><button aria-pressed="true">Unit disks</button><button aria-pressed="false">Minkowski</button></div>
+    <div id="ring-grid"></div>
   </dialog>
   <dialog id="guide-dialog" aria-labelledby="guide-title">
     <div class="dialog-head"><h2 id="guide-title">How to play</h2><button class="close-dialog" aria-label="Close">×</button></div>

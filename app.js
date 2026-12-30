@@ -771,6 +771,17 @@
       list.append(link);
     }
   }
+  el("open-rings").onclick = () => {
+    Replay.pause();
+    RingGallery.open(game.field.m,mode,(m,algorithm) => {
+      const field = M.fieldFor(BigInt(m));
+      const chosen = mode === "compare" ? game.algorithm : algorithm;
+      const seed = chosen === "euclidean" && m === -1 ? gaussianSeed : M.defaultSeed(field);
+      fresh = false;
+      resetRun(field,seed,null,chosen);
+      if (mode === "home" || mode.endsWith("-solution")) location.hash = chosen;
+    });
+  };
   el("examples-menu").onclick = () => el("examples-dialog").showModal();
   el("solve").onclick = () => { location.hash = game.algorithm + "-solution"; };
   el("return-game").onclick = () => { location.hash = game.algorithm; };
