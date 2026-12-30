@@ -383,3 +383,80 @@ test("A shared bounded challenge keeps shortest routes within the window", () =>
     assert.ok(run.moves.every(move => M.insideWindow(f,move.after,3)));
   }
 });
+
+test("A Euclidean challenge can be played and solved in every ring, including those with gaps", () => {
+  let state = 54;
+  const random = () => ((state = (Math.imul(state,1664525)+1013904223)>>>0)/2**32);
+  for (const m of rings) {
+    const f = fieldFor(m);
+    const seed = finish(M.windowChallenge(f,5,null,"euclidean",["euclidean"],3,random));
+    const game = new Game(f,seed,"euclidean");
+    const run = finish(M.solution(game,"shortest",3));
+    assert.ok(run.fits && run.final);
+    assert.equal(run.moves.length,5);
+    assert.ok(run.moves.every(move=>move.p===1n && move.norm<move.startNorm));
+    assert.deepEqual(run.principal(run.currentA,run.currentB),game.principal(game.a,game.b));
+  }
+});
+
+test("Switching from a Euclidean gap restores every disk layer and the unreduced starting pair", () => {
+  for (const m of rings.slice(5)) {
+    const field = fieldFor(m);
+    const game = new Game(field,null,"euclidean",{a:e(0n,2n),b:e(4n)});
+    assert.equal(game.available.length,0);
+    assert.equal(finish(M.shortest(field,game.seed,0,"euclidean")),null);
+    for (const algorithm of ["dh","bianchi"]) {
+      const other = new Game(game.field,null,algorithm,game);
+      assert.equal(other.field.limit,field.limit);
+      assert.ok(other.final);
+      assert.deepEqual(other.a,game.a);
+      assert.deepEqual(other.b,game.b);
+    }
+  }
+});
+
+test("Three half-unit disks reproduce the paper pair and all backward and forward steps", () => {
+  const f = fieldFor(-19n);
+  const centers = [0n,4n,2n].map(u=>e(u,1n,2n));
+  const pair = M.buildSeed(f,"dh",centers);
+  assert.deepEqual(pair.a,e(-39n,6n));
+  assert.deepEqual(pair.b,e(2n,14n));
+  assert.deepEqual(pair.backwards.map(step=>[step.a,step.b]),[
+    [e(2n,1n),e(2n)],[e(1n,7n),e(4n,2n)],[pair.a,pair.b]
+  ]);
+  const run = finish(M.solution(new Game(f,null,"dh",pair),"built"));
+  assert.deepEqual([...run.moves,run.final].map(step=>step.center),centers);
+  assert.deepEqual([run.seed,...run.moves.map(step=>step.after)],pair.backwards.map(step=>step.point).reverse());
+  assert.deepEqual(run.final.nextA,e(8n));
+});
+
+test("Each rule reverses its own routes, including the zero-inversion case", () => {
+  for (const m of rings) {
+    const f = fieldFor(m);
+    for (const alg of ["euclidean","bianchi","dh"]) {
+      const original = finish(M.solution(new Game(f,alg==="euclidean" ? e(2n,0n,5n) : M.defaultSeed(f),alg)));
+      const centers = [...original.moves,original.final].map(step=>step.center);
+      const pair = M.buildSeed(f,alg,centers);
+      assert.ok(equal(pair.seed,original.seed));
+      assert.ok(equal(M.buildSeed(f,alg,[centers.at(-1)]).seed,original.point));
+      const run = finish(M.solution(new Game(f,null,alg,pair),"built"));
+      assert.deepEqual([...run.moves,run.final].map(step=>step.center),centers);
+    }
+  }
+});
+
+test("Builder rejects invalid denominators, division by zero and premature termination", () => {
+  const f = fieldFor(-19n);
+  assert.throws(()=>M.buildSeed(f,"euclidean",[halfOmega]),/unavailable/);
+  assert.throws(()=>M.buildSeed(f,"dh",[e(1n),e(0n)]),/division by zero/);
+  assert.throws(()=>M.buildSeed(f,"bianchi",[e(0n),e(1n)]),/reaches a center/);
+  assert.throws(()=>M.buildSeed(f,"dh",[]),/Choose a center/);
+});
+
+test("My path follows a chosen detour even when there is a shorter route", () => {
+  const f = fieldFor(-1n);
+  const pair = M.buildSeed(f,"euclidean",[e(0n),e(2n),e(2n)]);
+  const game = new Game(f,null,"euclidean",pair);
+  assert.equal(finish(M.solution(game,"built")).moves.length,2);
+  assert.equal(finish(M.solution(game,"shortest")).moves.length,1);
+});

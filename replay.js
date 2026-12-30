@@ -74,10 +74,23 @@ const Replay = (() => {
     };
   }
 
+  function trapLinks(run) {
+    const links = document.createElement("div");
+    links.className = "trap-links";
+    for (const [label,url] of [["Try Bianchi","#bianchi"],["Try Dedekind–Hasse","#dh"],
+        ["Explore Euclid’s Trap ↗",SeedLink.href("euclids-trap",run)]]) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.textContent = label;
+      links.append(link);
+    }
+    return links;
+  }
+
   function panel(run) {
     const card = document.createElement("section");
     card.className = "panel trajectory";
-    card.innerHTML = '<header><h2></h2><button>Play this seed →</button></header>' +
+    card.innerHTML = '<header><h2></h2><button>Try it yourself →</button></header>' +
       '<div class="summary"></div><canvas></canvas><div class="current"></div>' +
       '<div class="ledger"><table><thead><tr><th><i>k</i></th><th><i>q/p</i> used</th><th><i>(a<sub>k</sub>, b<sub>k</sub>)</i></th><th><i>N(b<sub>k</sub>)</i></th><th>Ideal <i>I<sub>k</sub></i></th></tr></thead><tbody></tbody></table></div>';
     el("runs").append(card);
@@ -89,10 +102,6 @@ const Replay = (() => {
     card.querySelector("button").onclick = () => { location.hash = run.algorithm; };
     const summary = card.querySelector(".summary");
     if (run.algorithm === "euclidean") {
-      const link = document.createElement("a");
-      link.href = SeedLink.href("euclids-trap",run);
-      link.textContent = "Explore this seed in Euclid’s trap ↗";
-      card.querySelector("button").replaceWith(link);
       card.querySelector("th:nth-child(2)").innerHTML = "<i>q</i> used";
     }
     if (!run.final) {
@@ -100,10 +109,12 @@ const Replay = (() => {
       summary.textContent = blocked(run);
       const note = document.createElement("div");
       note.className = "gap-message";
-      note.textContent = run.noReducingRoute
+      const headline = document.createElement("strong");
+      headline.textContent = "You’re caught in Euclid’s trap!";
+      note.append(headline,run.noReducingRoute
         ? "No strictly norm-decreasing route reaches a quadratic integer."
-        : "No reducing quotient exists at the end of this route.";
-      note.append(" Can you escape by allowing the norm to increase?");
+        : "No reducing quotient exists at the end of this route.");
+      note.append(" At the last point, no quadratic integer is strictly less than one unit away.",trapLinks(run));
       card.querySelector(".current").after(note);
     } else summary.textContent = run.moves.length + (run.moves.length === 1 ? " inversion" : " inversions") +
       "  ·  Distance " + fixed(track.stats.distance) + "  ·  Largest jump " + fixed(track.stats.largest);
@@ -117,13 +128,14 @@ const Replay = (() => {
       jump.textContent = n;
       jump.setAttribute("aria-label", "Show " + title + " " + e.title.toLowerCase());
       row.insertCell().append(jump);
-      for (const value of [e.center,e.pair,e.norm,e.ideal]) row.insertCell().textContent = value;
+      for (const value of [e.center,e.pair,e.norm,e.ideal]) Notation.write(row.insertCell(),value);
       row.onclick = () => seek(n);
       return row;
     });
     return track;
   }
 
+  let playLabel = "▶ Play solution";
   let tracks = [], extents, time = 0, length = 0, frame, previous, version = 0;
   const speed = () => Number(el("speed").value) / 1550;
   function paint() {
@@ -136,8 +148,8 @@ const Replay = (() => {
       track.rows[n].classList.add("selected");
       track.selected = n;
       const e = track.entries[n];
-      track.caption.textContent = e.title + "  ·  I" + M.sub(n) + " = " + e.ideal + "  ·  " + (e.point ? "z" + M.sub(n) + " = " + fraction(e.point) :
-        "b" + M.sub(n) + " = 0") + (e.coefficients ? "  ·  " + e.coefficients : "");
+      Notation.write(track.caption,e.title + "  ·  I" + M.sub(n) + " = " + e.ideal + "  ·  " + (e.point ? "z" + M.sub(n) + " = " + fraction(e.point) :
+        "b" + M.sub(n) + " = 0") + (e.coefficients ? "  ·  " + e.coefficients : ""));
     }
     el("step").value = time;
     el("progress").textContent = Math.floor(time) + " / " + length;
@@ -147,7 +159,7 @@ const Replay = (() => {
   function pause() {
     cancelAnimationFrame(frame);
     frame = null;
-    el("play").textContent = !time ? "▶ Play solution" : time >= length ? "↻ Replay" : "▶ Resume";
+    el("play").textContent = !time ? playLabel : time >= length ? "↻ Replay" : "▶ Resume";
   }
   function seek(t) {
     time = Math.max(0,Math.min(length,t));
@@ -179,6 +191,10 @@ const Replay = (() => {
     stop();
     const token = version;
     el("comparison").hidden = !both;
+    el("viewer-heading").textContent = both ? "Find your own path" : "Explore the route";
+    el("viewer-tip").innerHTML = both
+      ? "Choose <b>Try it yourself</b> to play from the same starting pair. Can you find a shorter path?"
+      : "Use the arrows to inspect each division, or go back to the game to try another path.";
     const algorithms = both ? el("comparison").value.split(",") : [game.algorithm];
     el("runs").classList.toggle("triple", algorithms.length === 3);
     const searches = algorithms.map(alg => M.solution(new M.Game(game.field,null,alg,game),el("strategy").value));
@@ -187,7 +203,7 @@ const Replay = (() => {
     el("replay-field").value = game.field.m;
     el("return-game").hidden = both;
     el("replay-status").textContent = "Finding routes…";
-    const controls = el("viewer").querySelectorAll(".player :is(button,input)");
+    const controls = el("viewer").querySelectorAll("#play,.player :is(button,input)");
     controls.forEach(c => c.disabled = true);
     const started = performance.now();
     function resume() {
@@ -210,9 +226,18 @@ const Replay = (() => {
       extents = {bound,width:Math.max(...tracks.map(t=>t.stats.width)),height:Math.max(...tracks.map(t=>t.stats.height))};
       length = Math.max(...runs.map(steps));
       el("step").max = length;
-      controls.forEach(c => c.disabled = false);
+      const stalled = !both && !runs[0].final;
+      playLabel = !length ? "No moves" : stalled ? "▶ Play route" : "▶ Play solution";
+      el("play-instructions").hidden = stalled;
+      if (stalled) {
+        el("replay-title").textContent = "Euclidean route";
+        el("viewer-heading").textContent = length ? "A path into a gap" : "The starting seed is in a gap";
+        el("viewer-tip").textContent = length ? "Follow the steps to see where the unit disks stop covering the path."
+          : "There is no first inversion. Try the original pair with a generalized algorithm below.";
+      }
+      controls.forEach(c => c.disabled = !length);
       seek(0);
-      if (auto) play();
+      if (auto && length) play();
     }
     resume();
   }
@@ -239,7 +264,10 @@ const Replay = (() => {
           const x = i*width+20;
           ctx.fillStyle = "#224f40";
           ctx.font = "bold 23px Georgia";
-          ctx.fillText(names[run.algorithm]+"   ·   "+ring(field),x,32,width-35);
+          const heading = names[run.algorithm]+"   ·   ";
+          ctx.fillText(heading,x,32,width-110);
+          const ringX = x + Math.min(ctx.measureText(heading).width,width-110);
+          Notation.indexed(ctx,ring(field),23).draw(ringX,32);
           ctx.font = "15px system-ui";
           if (!run.final) {
             ctx.fillStyle = "#9a3e2b";
@@ -266,5 +294,5 @@ const Replay = (() => {
   el("step").oninput = event => seek(event.target.valueAsNumber);
   el("export").onclick = exportAnimation;
   new ResizeObserver(() => { if (tracks.length) paint(); }).observe(el("runs"));
-  return {start,stop,drawArt,names};
+  return {start,stop,pause,drawArt,names,trapLinks};
 })();

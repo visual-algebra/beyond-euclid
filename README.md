@@ -2,7 +2,7 @@
 
 [Open the app](https://visual-algebra.github.io/beyond-euclid/) · [Division covers](https://visual-algebra.github.io/division-covers/) · [Euclid’s trap](https://visual-algebra.github.io/euclids-trap/)
 
-Choose **Bianchi**, **Dedekind–Hasse** or **Compare**. Play in any of the nine imaginary quadratic principal ideal domains. Open `index.html` directly for offline use.
+Choose **[Euclidean](https://visual-algebra.github.io/beyond-euclid/#euclidean)**, **Bianchi**, **Dedekind–Hasse** or **Compare**. Play in any of the nine imaginary quadratic principal ideal domains. Open `index.html` directly for offline use.
 
 ## Three division rules
 
@@ -20,15 +20,21 @@ The five norm-Euclidean rings use unit disks. For $m=-19,-43,-67,-163$, the iner
 - [The second paper example](https://visual-algebra.github.io/beyond-euclid/#paper-43) starts from $(-13-ω,-3+2ω)$. At the second step the point is exactly on the boundary of the half-unit disk at $ω/2$.
 - [Bianchi finishes first](https://visual-algebra.github.io/beyond-euclid/#bianchi-first) and [fewer steps with more distance](https://visual-algebra.github.io/beyond-euclid/#long-jumps) illustrate why counts and jump lengths answer different questions.
 
+## Build a seed
+
+Click **Build a seed** in a game or in Compare. Select disk centers in forward order. The last one gives exact division. The builder starts there with the pair $(q,p)$ and works back one center at a time. For each earlier center it replaces $(a,b)$ with $(qa-tb,pa+sb)$ for Bianchi, $(qa-b,pa)$ for Dedekind–Hasse or $(qa-b,a)$ for Euclidean. Each reverse step appears in the table. The resulting starting seed is the quotient of the recovered starting pair.
+
+The app checks every step forward, rejecting early exact division and nonreducing moves. **Play my path** follows the chosen disks even if a shorter route exists. In Compare, the other algorithms search independently. Select **Load paper example** for the three half-unit disks from the first example.
+
 ## Play and compare
 
-**Compare** runs any two or all three rules. A stalled Euclidean run stops at its last nonzero denominator. The shortest-route search can exhaust all strictly reducing options. Other strategies only report a dead end on the displayed path. Try [the gap example](https://visual-algebra.github.io/beyond-euclid/#gap), then open Euclid’s trap to allow quotients that keep or increase the norm.
+**Euclidean** opens on the Gaussian integers and supports all nine rings. **Compare** initially pairs Bianchi and Dedekind–Hasse and can run any two or all three rules. **Try it yourself** opens a game with the original pair. A stalled Euclidean run stops at its last nonzero denominator. The shortest-route search can exhaust all strictly reducing options. Other strategies only report a dead end on the displayed path. Try [the gap example](https://visual-algebra.github.io/beyond-euclid/#gap), then open Euclid’s trap to allow quotients that keep or increase the norm.
 
 The two apps pass the field and all four integer coefficients of the starting pair to each other. For offline links, put the two folders `euclids-trap` and `beyond-euclid` side by side.
 
 Enter a starting pair to preserve its ideal exactly. In either game, you can also edit the two rational coordinates of the seed or pick it on the plot. This uses the least positive integer clearing both coordinates as the denominator. Switch modes to reuse the starting pair.
 
-**New challenge** generates a seed with a requested minimum of 1 to 50 inversions. In a comparison, choose which generalized algorithm has that minimum. **Show an optimal move** uses breadth-first search. Uncheck **Only disks containing the point** to explore boundary and exterior moves. These need not reduce the norm. Hints and minima always use strictly reducing choices.
+**New challenge** generates a seed with a requested minimum of 1 to 50 inversions. In a comparison, choose which algorithm has that minimum. **Show an optimal move** uses breadth-first search. Uncheck **Only disks containing the point** to explore boundary and exterior moves. These need not reduce the norm. Hints and minima always use strictly reducing choices.
 
 **Play solution** starts at the initial pair. **Shortest route** searches by inversion count. **Smallest remainder** minimizes the next denominator norm. For the generalized algorithms, **Paper route** starts with $ω/2$ and then uses the smallest remainder. Equal immediate norms are ordered by denominator, row, then real coordinate. The comparison measures consecutive jumps $|z_{k+1}-z_k|$ along the displayed routes in the complex plane. These distances can depend on the Bézout lift. They are independent of pan and zoom.
 

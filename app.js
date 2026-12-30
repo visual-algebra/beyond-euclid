@@ -1,12 +1,12 @@
 "use strict";
 
 (() => {
-  const M = DHMath;
+  const M = DHMath, setNotation = Notation.write;
   const el = id => document.getElementById(id);
   const checked = id => el(id).checked;
   const zName = i => "z" + M.sub(i);
   const name = (symbol, i) => symbol + M.sub(i);
-  const centerName = i => name("q", i) + "/" + name("p", i);
+  const centerName = i => name("q", i) + (game.algorithm === "euclidean" ? "" : "/" + name("p", i));
   const fmt = z => M.format(z, game.field, output);
   const pair = (a, b) => "(" + fmt(a) + ", " + fmt(b) + ")";
   const count = k => k + (k === 1 ? " inversion" : " inversions");
@@ -19,6 +19,8 @@
   }
   const incoming = SeedLink.read(M);
   const initialField = M.fieldFor(-19n);
+  const gaussianSeed = M.element(3n,3n,8n);
+  const defaultSeed = f => game.algorithm === "euclidean" && f.m === -1n ? gaussianSeed : M.defaultSeed(f);
   let game = incoming ? new M.Game(incoming.field,null,"bianchi",incoming)
     : new M.Game(initialField, M.defaultSeed(initialField));
   let output = "lattice", review = null, placing = false, edit = null;
@@ -43,7 +45,7 @@
   function solve() {
     const run = game, point = run.point;
     if (solutions.has(point)) return;
-    solutions.set(point, null);
+    solutions.set(point, undefined);
     const search = (function* () {
       const best = yield* M.shortest(run.field,point,0,run.algorithm);
       if (!run.bound || !best?.distance) return best;
@@ -65,7 +67,7 @@
       } while (performance.now() - start < 9);
       setTimeout(() => {
         resume();
-        if (game === run && solutions.get(point)) refreshBoard();
+        if (game === run && solutions.get(point) !== undefined && !el("single").hidden) refreshBoard();
       }, 0);
     }
     resume();
@@ -94,7 +96,7 @@
 
   function writeCenter(target, label, c) {
     target.replaceChildren();
-    if (label) target.append(label + " = ");
+    if (label) setNotation(target,label + " = ");
     if (c.d === 1n || output === "cartesian") {
       const value = document.createElement("span");
       setNotation(value, fmt(c));
@@ -161,9 +163,12 @@
       ". " + count(game.moves.length) + ".");
     const state = boardState();
     const k = game.moves.length;
-    el("initial").textContent = solutions.get(game.seed)?.distance ?? "…";
+    const minimum = z => solutions.get(z) === null ? "None" : solutions.get(z)?.distance ?? "…";
+    el("initial").textContent = minimum(game.seed);
+    el("solve").textContent = solutions.get(game.seed) === null
+      ? (M.choices(game.field,game.seed).length ? "▶ Play route" : "View gap") : "▶ Play solution";
     el("taken").textContent = k;
-    el("remaining").textContent = solutions.get(game.point)?.distance ?? "…";
+    el("remaining").textContent = minimum(game.point);
     el("exploring").hidden = state.restricted;
     el("active-key").hidden = !state.canPlay || !state.highlight || !!game.final;
     el("hint-key").hidden = !state.hint || !state.canPlay;
@@ -188,17 +193,28 @@
   function renderTurn(state) {
     const k = game.moves.length, choices = el("choices");
     choices.replaceChildren();
+    const trapped = game.algorithm === "euclidean" && state.restricted && !game.final && !game.available.length &&
+      !placing && !edit && review === null;
+    el("trap-options").hidden = !trapped;
+    el("turn-action").hidden = trapped;
+    el("path-heading").textContent = trapped ? "You’re caught in Euclid’s trap!" : "Find your own path";
+    el("path-tip").innerHTML = trapped
+      ? "No unit disk contains this point in its interior. Try another algorithm with the original pair."
+      : "Click the center of a disk containing the point. Some paths take more inversions. Use <b>Undo move</b> to try another center.";
     el("ideal-result").hidden = true;
     el("turn-values").hidden = true;
     if (placing) {
       displayTurn("Place the seed", "Click the plot to set both lattice coordinates, then choose Apply.", "Cancel pick");
     } else if (edit) {
-      displayTurn("Edit the starting point", "Apply the seed coordinates to start a new run.", "Cancel edit");
+      displayTurn("Edit the starting seed", "Apply the seed coordinates to start a new run.", "Cancel edit");
     } else if (review !== null) {
       const move = game.moves[review];
       displayTurn(move ? "Viewing inversion " + (review + 1) : "Viewing the seed",
         move ? centerName(review) + " = " + fmt(move.center) + " took " + zName(review) + " to " + zName(review + 1) + "." :
-          "The initial point lies at " + fmt(game.seed) + ".", "Back to play");
+          "The starting seed is " + fmt(game.seed) + ".", "Back to play");
+    } else if (trapped) {
+      displayTurn("No reducing quotient", "No quadratic integer is strictly less than one unit from " +
+        zName(k) + " = " + fmt(game.point) + ". No quotient lowers the norm.", "");
     } else if (game.final) {
       const minimum = solutions.get(game.seed)?.distance;
       const general = game.moves.some(move => move.norm >= move.startNorm);
@@ -206,7 +222,7 @@
         minimum === k && k ? "Optimal solution!" : "Disk center reached!";
       displayTurn(title, zName(k) + " = " + fmt(game.point) +
         " is a disk center. The remainder is zero. " +
-        count(k) + " · " + (general ? "Minimum with decreasing norms " : "Minimum ") + (minimum ?? "…") + ".",
+        count(k) + " · " + (general ? "Minimum with decreasing norms " : "Minimum ") + (solutions.get(game.seed) === null ? "none" : minimum ?? "…") + ".",
         !state.restricted ? "Enter center" : k ? "Restart" : "Pick a new seed");
       el("ideal-result").hidden = !checked("show-ideal");
       setNotation(el("ideal-result"), game.algorithm === "dh"
@@ -246,33 +262,10 @@
     }
   }
 
-  // Keep prose and operators wrappable. Typeset each fractional or radical
-  // term from the exact formatter as a native MathML expression.
-  function setNotation(target, text) {
-    target.replaceChildren();
-    const terms = /(\d*)(i√(\d+)|ω|i)(?:\/(\d+))?|(\d+)\/(\d+)/g;
-    let offset = 0;
-    for (const match of text.matchAll(terms)) {
-      const [, scalar, unit, radicand, unitDenominator, integer, integerDenominator] = match;
-      const coefficient = integer ?? scalar;
-      const denominator = integerDenominator ?? unitDenominator;
-      if (!radicand && !denominator) continue;
-      target.append(text.slice(offset, match.index));
-      const math = document.createElementNS("http://www.w3.org/1998/Math/MathML", "math");
-      let numerator = coefficient ? "<mn>" + coefficient + "</mn>" : "";
-      if (unit) numerator += "<mi>" + (radicand ? "i" : unit) + "</mi>";
-      if (radicand) numerator += "<msqrt><mn>" + radicand + "</mn></msqrt>";
-      math.innerHTML = denominator ? "<mfrac><mrow>" + numerator + "</mrow><mn>" + denominator + "</mn></mfrac>" : numerator;
-      target.append(math);
-      offset = match.index + match[0].length;
-    }
-    target.append(text.slice(offset));
-  }
-
   function appendText(parent, className, text) {
     const span = document.createElement("span");
     span.className = className;
-    if (className === "entry-math") setNotation(span, text);
+    if (["entry-math","entry-division-label","turn-norm","norm"].includes(className)) setNotation(span, text);
     else span.textContent = text;
     parent.append(span);
   }
@@ -324,7 +317,7 @@
       }
       if (checked("show-z") && move.after) appendValue(row, zName(i + 1), move.after);
       if (divisions) {
-        appendText(row, "entry-division-label", "p" + M.sub(i) + "a" + M.sub(i) + " = q" + M.sub(i) +
+        appendText(row, "entry-division-label", (game.algorithm === "euclidean" ? "" : "p" + M.sub(i)) + "a" + M.sub(i) + " = q" + M.sub(i) +
           "b" + M.sub(i) + (move.norm ? " − b" + M.sub(i + 1) : ""));
         appendText(row, "entry-math", M.divisionText(game.field, move, output));
         if (move.s) {
@@ -338,7 +331,7 @@
       }
       showIdeal(row, move.nextA, move.norm ? move.nextB : null);
     }
-    const seed = entry(-1, "Starting point", game.b);
+    const seed = entry(-1, "Starting seed", game.b);
     if (checked("show-z")) appendValue(seed, "z₀", game.seed);
     if (divisions) appendText(seed, "entry-math", "a₀ = " + fmt(game.a) + ",  b₀ = " + fmt(game.b));
     showIdeal(seed, game.a, game.b);
@@ -378,24 +371,25 @@
     const omega = f.trace ? "<mfrac><mrow><mn>1</mn><mo>+</mo>" + root + "</mrow><mn>2</mn></mfrac>" : root;
     el("start-ring").innerHTML = `<math><msub><mi>R</mi><mn>−${-f.m}</mn></msub></math>
       <math displaystyle="true"><mo>=</mo><mi>ℤ</mi><mo>+</mo><mi>ℤ</mi><mi>ω</mi><mo>,</mo><mspace width=".5em"/><mi>ω</mi><mo>=</mo>${omega}</math>`;
-    el("start-pair").textContent = "(" + M.format(game.a) + ", " + M.format(game.b) + ")";
-    el("start-point").textContent = M.format(game.seed);
+    setNotation(el("start-pair"), "(" + M.format(game.a) + ", " + M.format(game.b) + ")");
+    setNotation(el("start-point"),M.format(game.seed));
   }
 
   function refreshRun() {
-    showStart(document.querySelector("#single .workspace"));
+    showStart(document.querySelector("#single .path-prompt"));
     solve();
     refreshBoard();
     renderHistory();
     plot.showPoint(game.point);
   }
 
-  function resetRun(field, seed, pair = null, algorithm = game.algorithm, bound = pair?.bound ?? 0) {
+  function resetRun(field, seed, pair = null, algorithm = game.algorithm, bound = pair?.bound ?? 0, auto = false) {
     game = new M.Game(field, seed, algorithm, pair);
-    el("euclidean-link").href = SeedLink.href("euclids-trap",game);
     game.bound = bound;
+    if (algorithm === "euclidean") el("trap-options").replaceChildren(Replay.trapLinks(game));
     el("field").value = field.m;
     if (!pair) setExample(null);
+    if (!game.built && el("strategy").value === "built") el("strategy").value = "shortest";
     solutions = new Map();
     placing = false;
     edit = null;
@@ -403,7 +397,7 @@
     setInputs(game.seed);
     createLegend();
     if (mode === "compare" || mode.endsWith("-solution")) {
-      showReplay(false);
+      showReplay(auto);
     } else if (mode !== "home") {
       refreshRun();
       resetView();
@@ -439,12 +433,13 @@
       return;
     }
     if (hit?.kind === "center") commit(hit.value);
-    else if (hit?.kind !== "point" && boardState().canPlay) {
+    else if (hit?.kind !== "point" && boardState().canPlay && el("trap-options").hidden) {
       el("turn-detail").textContent = "Click a disk center, or use Enter center to type its coordinates.";
     }
   }
 
   function turnAction() {
+    if (el("turn-action").hidden) return;
     if (placing || edit || review !== null) {
       placing = false;
       edit = null;
@@ -474,11 +469,11 @@
     for (const option of el("challenge-target").options) {
       option.disabled = mode === "compare" && !targets.includes(option.value);
     }
-    el("challenge-target").value = mode === "compare" && !targets.includes(game.algorithm) ? "dh" : game.algorithm;
-    el("challenge-description").textContent = mode === "compare"
-      ? "Choose a generalized algorithm for the requested minimum. The other algorithms will use the same seed."
+    el("challenge-target").value = mode === "compare" && !targets.includes(game.algorithm) ? targets[0] : game.algorithm;
+    setNotation(el("challenge-description"),mode === "compare"
+      ? "Choose which algorithm must meet the requested minimum. The other algorithms will use the same seed."
       : "Generate a " + Replay.names[game.algorithm] + " challenge in R₋" + M.sub(-game.field.m) +
-      " whose shortest reducing route takes exactly this many inversions. The final exact division is automatic.";
+      " whose shortest reducing route takes exactly this many inversions. The final exact division is automatic.");
     el("challenge-error").textContent = "";
     challengeDialog.showModal();
     lengthInput.focus();
@@ -587,7 +582,7 @@
 
   el("field").addEventListener("change", () => {
     const field = M.fieldFor(BigInt(el("field").value));
-    resetRun(field, M.defaultSeed(field));
+    resetRun(field, defaultSeed(field));
   });
 
   el("zoom-in").addEventListener("click", () => plot.zoom(1.5));
@@ -643,7 +638,6 @@
     const value = coords => M.element(...coords.map(BigInt));
     return {a:value(item.a), b:value(item.b)};
   };
-  el("euclidean-link").href = SeedLink.href("euclids-trap",game);
   let mode = "home", example = null, fresh = !incoming;
   function setExample(item) {
     if (!item && example && location.hash === "#" + example.id) {
@@ -655,20 +649,29 @@
     el("strategy").value = item?.paper ? "paper" : "shortest";
   }
   function showReplay(auto) {
+    const custom = el("strategy").querySelector('[value="built"]');
+    const active = mode === "compare" ? el("comparison").value.split(",") : [game.algorithm];
+    custom.hidden = custom.disabled = !active.includes(game.built?.algorithm);
+    if (custom.disabled && el("strategy").value === "built") el("strategy").value = "shortest";
     showStart(el("example-note"));
     el("example-note").hidden = !example ||
       (["gap","exact"].includes(example.id) && (mode !== "compare" || !el("comparison").value.includes("euclidean"))) || (example.paper && el("strategy").value !== "paper") ||
       (!example.paper && el("strategy").value !== "shortest" && example.id !== "greedy");
-    el("example-note").textContent = example ? example.title + " · " + example.detail : "";
+    setNotation(el("example-note"),example ? example.title + " · " + example.detail : "");
+    if (el("strategy").value === "built") {
+      el("example-note").hidden = false;
+      el("example-note").textContent = Replay.names[game.built.algorithm] + " follows your chosen centers." +
+        (mode === "compare" ? " The other panels search for shortest routes." : " Choose Shortest route to check for a shortcut.");
+    }
     Replay.start(game,mode === "compare",auto);
   }
   function navigate() {
     Replay.stop();
     const key = location.hash.slice(1);
     const item = fresh && key === "compare" ? examples[0] : examples.find(e => e.id === key);
-    mode = item ? "compare" : ["bianchi","dh","compare","bianchi-solution","dh-solution"].includes(key) ? key : "home";
-    const algorithm = mode.startsWith("dh") ? "dh" : "bianchi";
-    const single = mode === "dh" || mode === "bianchi";
+    mode = item ? "compare" : ["euclidean","bianchi","dh","compare","euclidean-solution","bianchi-solution","dh-solution"].includes(key) ? key : "home";
+    const algorithm = mode === "compare" || mode === "home" ? "bianchi" : mode.replace("-solution","");
+    const single = mode === algorithm;
     el("home").hidden = mode !== "home";
     el("single").hidden = !single;
     el("viewer").hidden = single || mode === "home";
@@ -678,18 +681,32 @@
     }
     window.scrollTo(0,0);
     if (mode === "home") return;
+    const classical = algorithm === "euclidean";
+    if (fresh && classical) game = new M.Game(M.fieldFor(-1n),gaussianSeed,algorithm);
     fresh = false;
+    el("euclidean-rule").hidden = !classical;
+    el("integer-note").hidden = !classical;
+    el("fraction-note").hidden = classical;
+    el("denominator").closest("label").hidden = classical;
+    el("quotient-symbol").textContent = classical ? "q" : "q/p";
+    el("division-label").textContent = classical ? "Euclidean divisions" : "Generalized divisions";
     el("algorithm-title").textContent = Replay.names[algorithm];
-    el("algorithm-detail").textContent = algorithm === "dh"
-      ? "Carry b forward and preserve the ideal class." : "Use sq + tp = 1 to preserve the ideal.";
+    el("algorithm-detail").innerHTML = classical
+      ? "Use only unit disks. A gap can stop the algorithm." : algorithm === "dh"
+      ? "Carry <i class=math>b</i> forward and preserve the ideal class." : "Use <i class=math>sq + tp = 1</i> to preserve the ideal.";
     el("bianchi-rule").hidden = algorithm !== "bianchi";
     el("dh-rule").hidden = algorithm !== "dh";
+    if (classical) el("trap-options").replaceChildren(Replay.trapLinks(game));
+    if (classical && example?.paper) setExample(null);
     if (item) {
       if (["gap","exact"].includes(item.id)) el("comparison").value = "euclidean,bianchi,dh";
       setExample(item);
       resetRun(M.fieldFor(BigInt(item.m)),null,inputPair(item),algorithm);
     } else if (mode.endsWith("-solution")) {
-      if (game.algorithm !== algorithm) game = new M.Game(game.field,null,algorithm,game);
+      if (game.algorithm !== algorithm) {
+        game = new M.Game(game.field,null,algorithm,game);
+        solutions = new Map();
+      }
       showReplay(true);
     } else if (single && game.algorithm === algorithm && !edit && !placing) {
       el("field").value = game.field.m;
@@ -703,12 +720,14 @@
     for (const item of examples) {
       const link = document.createElement("a");
       link.href = "#" + item.id;
-      link.innerHTML = '<span class="ring-tag">R₋' + M.sub(-item.m) + '</span><span><strong>' + item.title +
-        '</strong><small>' + item.detail + '</small></span><span aria-hidden="true">→</span>';
+      link.innerHTML = '<span class="ring-tag"></span><span><strong></strong><small></small></span><span aria-hidden="true">→</span>';
+      link.querySelector("strong").textContent = item.title;
       link.onclick = () => {
         el("examples-dialog").close();
         if (location.hash === link.hash) navigate();
       };
+      setNotation(link.querySelector(".ring-tag"),"R₋"+M.sub(-item.m));
+      setNotation(link.querySelector("small"), item.detail);
       list.append(link);
     }
   }
@@ -721,7 +740,7 @@
   for (const select of [el("pair-field"),el("replay-field")]) select.innerHTML = el("field").innerHTML;
   el("replay-field").onchange = event => {
     const field = M.fieldFor(BigInt(event.target.value));
-    resetRun(field,M.defaultSeed(field));
+    resetRun(field,defaultSeed(field));
   };
   for (const button of document.querySelectorAll("[data-pair]")) button.onclick = () => {
     el("pair-field").value = game.field.m;
@@ -742,10 +761,37 @@
       el("pair-dialog").close();
       setExample(null);
       resetRun(M.fieldFor(BigInt(el("pair-field").value)),null,{a,b});
-    } catch (error) { el("pair-error").textContent = error.message; }
+    } catch (error) { setNotation(el("pair-error"),error.message); }
+  };
+
+  for (const button of document.querySelectorAll("[data-build]")) button.onclick = () => {
+    Replay.pause();
+    SeedBuilder.open(game,(field,algorithm,pair,play) => {
+      const compare = mode === "compare" && play;
+      if (compare && !el("comparison").value.split(",").includes(algorithm))
+        el("comparison").value = "euclidean,bianchi,dh";
+      setExample(null);
+      const custom = el("strategy").querySelector('[value="built"]');
+      custom.disabled = custom.hidden = false;
+      el("strategy").value = "built";
+      const target = compare ? "compare" : algorithm + (play ? "-solution" : "");
+      if (target === mode) {
+        resetRun(field,null,pair,algorithm,0,play);
+      } else {
+        game = new M.Game(field,null,algorithm,pair);
+        solutions = new Map();
+        placing = false;
+        edit = review = null;
+        location.hash = target;
+      }
+    });
   };
 
   // The home illustrations use actual paths on the same lattice as the game.
+  const classicalArt = M.solution(new M.Game(M.fieldFor(-1n),gaussianSeed,"euclidean"));
+  let art;
+  do { art = classicalArt.next(); } while (!art.done);
+  Replay.drawArt("euclidean-art",art.value);
   const illustrations = [["bianchi",2],["dh",0],["bianchi",0]];
   for (const [i,id] of ["bianchi","dh","compare"].entries()) {
     const [alg,index] = illustrations[i], item = examples[index];

@@ -226,7 +226,8 @@ class DHPlot {
     ctx.strokeStyle = "#919f91";
     ctx.lineWidth = 1;
     ctx.stroke();
-    this.drawMoves(box);
+    if (this.handlers?.drawSelection) this.handlers.drawSelection(this,box);
+    else this.drawMoves(box);
     ctx.restore();
     if (!this.state.art) this.drawLabels(box, step);
   }
@@ -381,7 +382,8 @@ class DHPlot {
     ctx.font = "italic 18px Baskerville, Georgia, serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    const width = ctx.measureText(name).width;
+    const label = Notation.indexed(ctx,name,18);
+    const width = label.width;
     // Keep the current label clear of the incoming angle and its arc.
     const current = this.hover?.geometry && name === "z" + DHMath.sub(this.state.game.moves.length);
     const left = current && p.x - width - 8 > box.left;
@@ -391,10 +393,10 @@ class DHPlot {
     ctx.lineWidth = 3.3;
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#fcfcf6";
-    ctx.strokeText(name, x, y);
+    label.draw(x,y,true);
     ctx.fillStyle = color;
     ctx.globalAlpha = opacity;
-    ctx.fillText(name, x, y);
+    label.draw(x,y);
   }
 
   drawMoves(box) {

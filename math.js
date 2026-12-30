@@ -67,6 +67,8 @@ const DHMath = (() => {
 
   // Classical division uses the same lattice but only its unit disks.
   function coverFor(field, algorithm) {
+    // A game may have handed us its unit-only view of a larger cover.
+    if (algorithm !== "euclidean" && field.limit !== rings.get(field.m)) return fieldFor(field.m);
     return algorithm === "euclidean" && field.limit > 1n
       ? { ...field, limit: 1n, rows: field.rows.slice(0, 2) } : field;
   }
@@ -213,6 +215,7 @@ const DHMath = (() => {
       this.field = coverFor(field, algorithm);
       this.algorithm = algorithm;
       this.bound = pair?.bound ?? 0;
+      this.built = pair?.built ?? null;
       this.a = pair?.a ?? element(seed.u, seed.v);
       this.b = pair?.b ?? element(seed.d);
       this.seed = pair ? divide(field, this.a, this.b) : seed;
@@ -344,9 +347,36 @@ const DHMath = (() => {
 
   const maxChallenge = 50;
 
-  function* challenge(f, length, previous, random = Math.random, algorithm = "bianchi") {
+  function* challenge(f, length, previous, random = Math.random, algorithm = "bianchi", bound = 0) {
     if (!Number.isInteger(length) || length < 1 || length > maxChallenge) {
       throw new RangeError("Enter a whole number from 1 to " + maxChallenge + ".");
+    }
+    f = coverFor(f, algorithm);
+    // In a ring with gaps most random fractions have no Euclidean route.
+    // Build backwards with z = q - 1/z′, then certify the true minimum.
+    if (algorithm === "euclidean" && rings.get(f.m) > 1n) {
+      if (bound === 2 && length > 1)
+        throw new Error("Try ±3 or larger for a multi-step Euclidean challenge in this ring.");
+      const one = element(1n);
+      const pick = complex => {
+        const sign = random() < .5 ? -1n : 1n;
+        if (complex && (!bound || f.height <= bound) && random() < .55)
+          return element(BigInt(Math.floor(random()*3)-1),sign);
+        return element(sign * (bound && bound <= 3 ? 2n : 2n + BigInt(Math.floor(random()*2))));
+      };
+      for (let attempt=0; attempt<64; attempt++) {
+        yield;
+        let z = pick(attempt < 48);
+        for (let i=1; i<length; i++) {
+          let q = pick(attempt < 48);
+          if (!q.v && !z.v && q.u*z.u > 0n) q = element(-q.u);
+          z = subtract(q,divide(f,one,z));
+        }
+        const seed = subtract(element(BigInt(Math.floor(random()*3)-1)),divide(f,one,z));
+        if (previous && equal(seed,previous)) continue;
+        if ((yield* shortest(f,seed,0,algorithm))?.distance === length) return seed;
+      }
+      throw new Error("No matching Euclidean route found. Try a larger window or fewer inversions.");
     }
     // Random long DH searches can branch very widely. Work backwards
     // near half-unit centers with a unique reducing choice instead. Test
@@ -389,6 +419,7 @@ const DHMath = (() => {
       const d = (1n << BigInt(bits)) + draw(bits);
       const z = element(draw(bits + 1) % d, 1n + draw(bits + 1) % (d - 1n), d);
       const result = yield* shortest(f, z, length, algorithm);
+      if (!result) continue;
       if (result.distance < length) {
         if (candidate && attempt >= 5) return candidate;
         bits = Math.min(2 * length + 8, bits + Math.max(1, length - result.distance));
@@ -410,7 +441,7 @@ const DHMath = (() => {
   function* windowChallenge(f,length,previous,target,algorithms,bound,random=Math.random) {
     if (!bound) return yield* challenge(f,length,previous,random,target);
     for (let i=0; i<160; i++) {
-      const seed = yield* challenge(f,length,previous,random,target);
+      const seed = yield* challenge(f,length,previous,random,target,bound);
       if (!insideWindow(f,seed,bound)) continue;
       let fits = true;
       for (const alg of algorithms) {
@@ -422,9 +453,45 @@ const DHMath = (() => {
     throw new Error("No matching seed found. Try a larger window or fewer inversions.");
   }
 
+  // The last center q/p supplies the terminal pair (q,p). Apply the
+  // adjugate at each earlier center. For DH the determinant p scales the
+  // resulting pair, so keep the integer entries instead of dividing by p.
+  function buildSeed(field, algorithm, centers) {
+    const f = coverFor(field,algorithm);
+    if (!centers.length) throw new Error("Choose a center for the exact division.");
+    for (const [i,c] of centers.entries()) {
+      if (!isCenter(f,c)) throw new Error("Center " + (i+1) + " is unavailable for this algorithm.");
+    }
+    const last = centers.at(-1);
+    let a = element(last.u,last.v), b = element(last.d);
+    const backwards = [{a,b,center:last,point:last}];
+    for (let i=centers.length-2; i>=0; i--) {
+      const c = centers[i], q = element(c.u,c.v);
+      const {s,t} = algorithm === "bianchi" ? bezout(f,c) : {s:element(0n),t:element(1n)};
+      const prevA = subtract(multiply(f,q,a),multiply(f,t,b));
+      const prevB = subtract(multiply(f,element(c.d),a),multiply(f,element(-s.u,-s.v),b));
+      if (!prevB.u && !prevB.v) throw new Error("Step " + (i+1) + " would require division by zero. Change a center or extend the list.");
+      a = prevA;
+      b = prevB;
+      backwards.push({a,b,center:c,s,t,point:divide(f,a,b)});
+    }
+    const pair = {a,b,built:{algorithm,centers:centers.slice()}};
+    const run = new Game(f,null,algorithm,pair);
+    for (let i=0; i<centers.length-1; i++) {
+      if (run.final) throw new Error("The path reaches a center before step " + (i+1) + ". Change the order or add another center.");
+      if (position(f,run.point,centers[i]) !== "inside")
+        throw new Error("Disk " + (i+1) + " does not strictly contain the point. Change a center or extend the list.");
+      run.play(centers[i]);
+    }
+    if (!run.final || !equal(run.point,last)) throw new Error("The path does not end at the chosen center.");
+    return {...pair,seed:run.seed,backwards};
+  }
+
   function* solution(game, strategy = "shortest", bound = game.bound) {
     const run = new Game(game.field, game.seed, game.algorithm, game);
-    if (strategy === "shortest") {
+    if (strategy === "built" && game.built?.algorithm === game.algorithm) {
+      for (const center of game.built.centers.slice(0,-1)) run.play(center);
+    } else if (strategy === "shortest" || strategy === "built") {
       let result = yield* shortest(run.field, run.seed, 0, run.algorithm, true);
       if (result && bound) {
         // Keep the global minimum. Search all equally short in-window paths.
@@ -521,7 +588,7 @@ const DHMath = (() => {
   const sub = index => String(index).replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
   return { element, parseFraction, parseCoordinates, equal, fieldFor, defaultSeed, subtract,
     multiply, divide, normNumerator, position, isCenter, choices, division, shortest,
-    Game, generator, idealIndex, solution, insideWindow, windowChallenge, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
+    Game, generator, idealIndex, buildSeed, solution, insideWindow, windowChallenge, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DHMath;
