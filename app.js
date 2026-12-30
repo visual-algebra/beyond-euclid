@@ -392,6 +392,7 @@
 
   function resetRun(field, seed, pair = null, algorithm = game.algorithm, bound = pair?.bound ?? 0) {
     game = new M.Game(field, seed, algorithm, pair);
+    el("euclidean-link").href = SeedLink.href("euclids-trap",game);
     game.bound = bound;
     el("field").value = field.m;
     if (!pair) setExample(null);
@@ -642,6 +643,7 @@
     const value = coords => M.element(...coords.map(BigInt));
     return {a:value(item.a), b:value(item.b)};
   };
+  el("euclidean-link").href = SeedLink.href("euclids-trap",game);
   let mode = "home", example = null, fresh = !incoming;
   function setExample(item) {
     if (!item && example && location.hash === "#" + example.id) {

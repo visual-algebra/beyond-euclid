@@ -293,9 +293,9 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 /* Mode navigation and worked examples */
 .masthead-inner { height:auto; min-height:60px; gap:12px; flex-wrap:wrap; padding-block:9px; }
 #modes,.actions,.player { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
-#modes a,#modes button { text-decoration:none; color:var(--green); display:inline-flex; align-items:center; justify-content:center; min-height:36px; background:var(--surface); font:600 14px var(--sans); padding:8px 12px; border-radius:7px; border:1px solid #bbcbbb; }
-#modes a:hover,#modes button:hover { background:var(--soft); }
-#modes a[aria-current],.primary { color:#fffef9; background:var(--green); border-color:var(--green); }
+#modes a:not(#home-link),#modes button { text-decoration:none; color:var(--green); display:inline-flex; align-items:center; justify-content:center; min-height:36px; background:var(--surface); font:600 14px var(--sans); padding:8px 12px; border-radius:7px; border:1px solid #bbcbbb; }
+#modes a:not(#home-link):hover,#modes button:hover { background:var(--soft); }
+#modes a:not(#home-link)[aria-current],.primary { color:#fffef9; background:var(--green); border-color:var(--green); }
 .primary:hover:enabled { background:#30614f; }
 .primary:disabled { opacity:.55; color:white; }
 .hero { margin:clamp(26px,3vw,46px) 0 26px; }
@@ -348,7 +348,7 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 @media(max-width:950px) {
   .cards { gap:12px; }
   #modes { gap:4px; }
-  #modes a,#modes button { padding:7px; font-size:13px; }
+  #modes a:not(#home-link),#modes button { padding:7px; font-size:13px; }
   .trajectory header { padding-inline:10px; }
   .trajectory h2 { font-size:23px; }
   .ledger th,.ledger td { padding-inline:6px; }
@@ -367,7 +367,7 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 }
 @media(max-width:660px) {
   #runs { grid-template-columns:minmax(0,1fr); }
-  #modes a,#modes button { font-size:12px; padding:6px 3px; }
+  #modes a:not(#home-link),#modes button { font-size:12px; padding:6px 3px; }
   .player { position:sticky; top:0; z-index:2; }
   .examples-title { flex-wrap:wrap; }
   .trajectory canvas { height:260px; }
@@ -462,22 +462,26 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .ledger td:last-child { font-weight:600; color:var(--green); }
 .window-label { margin:14px 0 6px; }
 #window-bound { padding:6px; }
+.app-identity { display:flex; gap:18px; align-items:center; white-space:nowrap; }
+.app-title { color:var(--ink); font:400 23px/1.25 var(--serif); letter-spacing:-.6px; border-left:1px solid var(--line); padding-left:18px; text-decoration:none; }
 #modes { margin-left:auto; }
-@media (min-width:781px) and (max-width:875px) {
+#home-link { display:inline-flex; align-items:center; justify-content:center; color:var(--green); gap:7px; padding:7px; font:550 14px var(--sans); text-decoration:none; }
+#home-link:hover span,.app-title:hover { text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:1210px) {
   #modes { order:3; width:100%; justify-content:flex-end; }
 }
-@media (max-width:660px) {
-  #modes > * { flex:auto; }
+@media(max-width:660px) {
+  .app-identity { gap:10px; }
+  .app-title { font-size:19px; padding-left:10px; }
+  .brand { font-size:18px; gap:6px; }
+  #modes { display:grid; grid-template-columns:minmax(max-content,1fr) 1fr 1fr; }
+  #home-link { font-size:13px; }
 }
-@media (max-width:425px) {
-  #modes { display:grid; grid-template-columns:auto 1fr 1fr; }
-  #modes a:first-child { grid-row:span 2; }
-}
-#modes #home-link { color:var(--green); border:0; background:transparent; gap:5px; padding:7px; }
-#modes #home-link:hover { background:var(--soft); }
-@media (max-width:660px) {
-  #modes #home-link { padding:3px; gap:3px; }
-  #home-link svg { width:14px; height:14px; }
+@media(max-width:490px) {
+  .brand { font-size:0; gap:0; }
+  .app-title { border:0; padding:0; }
+  .masthead-inner { gap:7px; }
+  #open-guide { padding-inline:3px; }
 }
 #start-data { display:flex; flex-wrap:wrap; gap:14px 4vw; align-items:center; margin:0 0 18px; padding:12px 0; border-block:1px solid var(--line); font:21px/1.35 var(--serif); overflow-wrap:anywhere; }
 #start-data > div { min-width:0; }
