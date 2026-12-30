@@ -289,7 +289,7 @@
         </select>
         <select id="speed" aria-label="Playback speed"><option value="0.5">½× speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option></select>
         <select id="strategy" aria-label="Selection rule"><option value="shortest">Shortest route</option><option value="greedy">Smallest remainder</option><option value="paper">Paper route</option></select>
-        <button id="export" title="Download GIF or MP4"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download</button>
+        <button id="export" title="Export GIF or MP4"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Export</button>
       </div>
       <p id="replay-status" role="status"></p>
       <div id="runs"></div>
@@ -387,7 +387,7 @@
       <h3>Choose a challenge</h3>
       <p>Select a field and choose <b>New challenge</b>. Enter the number of inversions you want the shortest solution to take. The app checks the minimum using only disks that strictly contain the point. You can replay the seed with Restart.</p>
       <h3>Compare solutions</h3>
-      <p>In either game, choose <b>Play solution</b> to replay from the starting pair. In Compare, press <b>Play solution</b> to animate the paths and reveal each row. The arrows move one division at a time. Choose <b>Download</b> to save the full animation. <b>Compare</b> uses the same starting pair for any two or all three algorithms. When generating a comparison, choose a generalized algorithm for the requested minimum. The others run independently.</p>
+      <p>In either game, choose <b>Play solution</b> to replay from the starting pair. In Compare, press <b>Play solution</b> to animate the paths and reveal each row. The arrows move one division at a time. Choose <b>Export</b> to save the full animation as a GIF or MP4. <b>Compare</b> uses the same starting pair for any two or all three algorithms. When generating a comparison, choose a generalized algorithm for the requested minimum. The others run independently.</p>
       <p><b>Euclidean</b> uses only unit disks and stops at a quadratic integer. In a gap or on an uncovered boundary there is no strictly reducing quotient. If the shortest-route search exhausts every reducing choice, the panel shows one path to a dead end. To try quotients that keep or increase the norm, open the same seed in Euclid’s trap.</p>
       <p><b>Shortest route</b> searches all reducing choices breadth first. <b>Smallest remainder</b> minimizes the next denominator norm at each step. Ties favor smaller p, then lower rows, then smaller real parts. On Paper route, the two generalized algorithms start at ω/2 and then minimize the next norm. Euclidean always uses unit disks. Change the rule to explore other routes.</p>
       <p>Choose Curved path or Straight path to watch the point travel, or Step by step to jump between positions. Drag the slider to pause mid-move. The arrows advance by whole divisions. Exports use the selected motion and speed. Distances use the actual plotted points and depend on the chosen route and Bézout coefficients. Export a looping GIF or, where supported, an MP4.</p>
