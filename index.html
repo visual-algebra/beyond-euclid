@@ -86,26 +86,27 @@
           <canvas id="bianchi-art" aria-hidden="true"></canvas>
           <h2>Bianchi <span>→</span></h2>
           <div class="rule">Preserve the ideal</div>
-          <p>Choose a disk and see how Bézout coefficients determine the next point.</p>
+          <p>Use Bézout coefficients to keep the ideal unchanged at every step.</p>
         </a>
         <a class="panel" href="#dh">
           <canvas id="dh-art" aria-hidden="true"></canvas>
           <h2>Dedekind–Hasse <span>→</span></h2>
           <div class="rule">Preserve the ideal class</div>
-          <p>Carry the denominator forward and watch how the ideal can change at each step.</p>
+          <p>Keep the familiar Euclidean recursion while allowing the ideal to change.</p>
         </a>
         <a class="panel" href="#compare">
           <canvas id="compare-art" aria-hidden="true"></canvas>
           <h2>Compare <span>→</span></h2>
           <div class="rule">Compare the algorithms</div>
-          <p>Run any two or all three algorithms side by side, including the Euclidean algorithm.</p>
+          <p>Run any two or all three algorithms side by side, starting from the same seed.</p>
         </a>
       </div>
       <section class="rules panel" aria-label="Division rules">
         <div>
           <h2>Three division rules</h2>
           <p>Start with <i>z = a/b</i> and choose a disk centered at <i>q/p</i>, where <i>p</i> is a product of inert primes.</p>
-          <p>The <strong>Bianchi algorithm</strong> uses Bézout coefficients satisfying <i>sq + tp = 1</i>, so each inversion belongs to the Bianchi group <span class="group-name">PSL₂(<i>R<sub>m</sub></i>)</span>. The <strong>Dedekind–Hasse algorithm</strong> is motivated by the Dedekind–Hasse norm criterion for principal ideal domains.</p>
+          <p>The <strong>Bianchi algorithm</strong> uses Bézout coefficients satisfying <i>sq + tp = 1</i>, so each inversion belongs to the Bianchi group <span class="group-name">PSL₂(<i>R<sub>m</sub></i>)</span>.</p>
+          <p>The <strong>Dedekind–Hasse algorithm</strong> is motivated by the Dedekind–Hasse norm criterion for principal ideal domains. Each step gives <i>|N(ap − bq)| &lt; |N(b)|</i>, with <i>ap − bq = 0</i> at exact division.</p>
           <p>When <i>p = 1</i>, taking <i>s = 0</i> and <i>t = 1</i> recovers the Euclidean algorithm in both cases.</p>
         </div>
         <table>
