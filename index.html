@@ -275,16 +275,21 @@
         <button id="play" class="primary">See solution</button>
         <button id="rewind" aria-label="Restart solution" title="Restart">↺</button>
         <button id="previous" aria-label="Previous division">←</button>
-        <input type="range" id="step" min="0" value="0" aria-label="Division number">
+        <input type="range" id="step" step="0.01" min="0" value="0" aria-label="Division number">
         <button id="next" aria-label="Next division">→</button>
         <output id="progress" for="step"></output>
+        <select id="motion" aria-label="Point motion" title="Point motion">
+          <option value="curve">Curved path</option>
+          <option value="line">Straight path</option>
+          <option value="step">Step by step</option>
+        </select>
         <select id="speed" aria-label="Playback speed"><option value="0.5">½× speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option></select>
         <select id="strategy" aria-label="Selection rule"><option value="shortest">Shortest route</option><option value="greedy">Smallest remainder</option><option value="paper">Paper route</option></select>
         <button id="export">↓ Export</button>
       </div>
       <p id="replay-status" role="status"></p>
       <div id="runs"></div>
-      <p id="explain-count">One division per step. The final exact division adds no inversion. Jump lengths are measured between successive points in the complex plane.</p>
+      <p id="explain-count">One division per step. The final exact division adds no inversion. Paths illustrate motion between successive points. Jump lengths always use the straight-line distance.</p>
     </section>
   </main>
   <dialog id="origin-0" aria-labelledby="origin-title-0">
@@ -377,7 +382,7 @@
       <p>Choose <b>See solution</b> to replay from the starting pair. <b>Compare</b> uses the same starting pair for any two or all three algorithms. When generating a comparison, choose a generalized algorithm for the requested minimum. The others run independently.</p>
       <p><b>Euclidean</b> uses only unit disks and stops at a quadratic integer. In a gap or on an uncovered boundary there is no strictly reducing quotient. If the shortest-route search exhausts every reducing choice, the panel shows one path to a dead end. To try quotients that keep or increase the norm, open the same seed in Euclid’s trap.</p>
       <p><b>Shortest route</b> searches all reducing choices breadth first. <b>Smallest remainder</b> minimizes the next denominator norm at each step. Ties favor smaller p, then lower rows, then smaller real parts. On Paper route, the two generalized algorithms start at ω/2 and then minimize the next norm. Euclidean always uses unit disks. Change the rule to explore other routes.</p>
-      <p>Use the arrows or slider to visit any division. Distances use the actual plotted points and depend on the chosen route and Bézout coefficients. Export a looping GIF or, where supported, an MP4.</p>
+      <p>Choose Curved path or Straight path to watch the point travel, or Step by step to jump between positions. Drag the slider to pause mid-move. The arrows advance by whole divisions. Exports use the selected motion and speed. Distances use the actual plotted points and depend on the chosen route and Bézout coefficients. Export a looping GIF or, where supported, an MP4.</p>
       <h3>Read the disks</h3>
       <p>The red disk has center q/p and radius 1/p. Bianchi maps its interior outside the blue disk of radius 1/p centered at −s/p. Dedekind–Hasse maps it outside the blue unit disk centered at 0. The product of the arrow lengths equals the product of these radii.</p>
       <p>In the five norm-Euclidean rings, <span class="math">p = 1</span>. For the other rings we use the Minkowski cover with <span class="math">p</span> up to 2, 3, 4 or 7 for <span class="math">m = −19, −43, −67</span> or <span class="math">−163</span>, respectively. A row of centers <span class="math">(u + vω)/p</span> appears when <span class="math">gcd(v,p) = 1</span>.</p>

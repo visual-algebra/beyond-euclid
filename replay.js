@@ -25,7 +25,7 @@ const Replay = (() => {
 
   // Share the scale between panels. Each trajectory is centered in its
   // own window so a large translation doesn't push a path off the plot.
-  function drawPlot(track, time, extents, art = false) {
+  function drawPlot(track, time, extents, art = false, motion = el("motion").value) {
     const {plot, run, stats} = track, size = plot.size ?? plot.canvas;
     const w = size.clientWidth, h = size.clientHeight;
     // At this scale adjacent lattice points are below floating-point
@@ -41,11 +41,11 @@ const Replay = (() => {
     const n = Math.min(Math.floor(time), steps(run));
     const k = Math.min(n,run.moves.length);
     const point = k ? run.moves[k-1].after : run.seed;
-    const move = run.moves[n], t = Math.max(0, Math.min(1,(time - n - .2)/.7));
+    const move = run.moves[n], t = Math.max(0, Math.min(1,(time - n - .1)/.84));
     const current = n === steps(run);
     const game = {field:run.field, seed:run.seed, point, moves:run.moves.slice(0,k), final:current && run.final};
     plot.state = {game, review:null, showArrows:true, fadeMoves:!art, art,
-      transit:move && t > 0 ? {move,t:t*t*(3-2*t)} : null};
+      transit:move && motion !== "step" && t > 0 ? {move, curved:motion === "curve", t:t*t*(3-2*t)} : null};
     plot.hover = move && time > n ? {value:move.center,endCenter:move.endCenter} : null;
     const ratio = art ? w/h : Math.max(.1,(w-62)/(h-52));
     const spanY = Math.max(art ? 2.7 : 3.1, (extents.width+1.25)/ratio, extents.height+1.25);
@@ -142,7 +142,7 @@ const Replay = (() => {
       track.caption.textContent = e.title + "  ·  " + (e.point ? "z" + M.sub(n) + " = " + fraction(e.point) :
         "b" + M.sub(n) + " = 0") + (e.coefficients ? "  ·  " + e.coefficients : "");
     }
-    el("step").value = Math.floor(time);
+    el("step").value = time;
     el("progress").textContent = Math.floor(time) + " / " + length;
     el("previous").disabled = el("rewind").disabled = !time;
     el("next").disabled = time >= length;
@@ -218,6 +218,7 @@ const Replay = (() => {
 
   function exportAnimation() {
     pause();
+    const motion = el("motion").value;
     const clips = tracks.map(({run}) => trackFor(run,document.createElement("canvas")));
     const title = clips.map(c => names[c.run.algorithm]).join(" and ");
     const field = clips[0].run.field;
@@ -232,7 +233,7 @@ const Replay = (() => {
           const {plot,run,stats} = clip;
           const n = Math.min(steps(run),Math.floor(length*t)), e = entry(run,n);
           plot.size = {clientWidth:width-12,clientHeight:392,dpr:scale};
-          drawPlot(clip,length*t,extents);
+          drawPlot(clip,length*t,extents,false,motion);
           ctx.drawImage(plot.canvas,i*width+6,57,width-12,392);
           const x = i*width+20;
           ctx.fillStyle = "#224f40";
@@ -255,6 +256,8 @@ const Replay = (() => {
       }
     });
   }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) el("motion").value = "step";
+  el("motion").onchange = paint;
   el("play").onclick = play;
   el("rewind").onclick = () => seek(0);
   el("previous").onclick = () => seek(Math.ceil(time)-1);

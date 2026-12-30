@@ -416,7 +416,9 @@ class DHPlot {
     }
     ctx.globalAlpha = 1;
     if (active) mark(active.before, box, "z" + DHMath.sub(focus), "#b13d38", 4.4, true, true);
-    mark(point(result), box, "z" + DHMath.sub(result), active ? "#184e9c" : "#b53630", POINT_RADIUS);
+    const transit = this.state.transit;
+    mark(point(result), box, "z" + DHMath.sub(result), active ? "#184e9c" : "#b53630",
+      transit ? 4 : POINT_RADIUS, false, !!transit);
     const preview = hover?.kind === "seed" ? hover.value : draft;
     if (preview) mark(preview, box, "z₀′", "#9c5f2d", 4.5, true, true);
     if (this.state.showArrows) {
@@ -446,23 +448,49 @@ class DHPlot {
         this.drawDot({ p, radius, color: hint ? "#885403" : "#1f533e", opacity: 1 });
       }
     }
-    const transit = this.state.transit;
-    if (transit) {
-      const from = this.screen(transit.move.before, box), to = this.screen(transit.move.after, box);
-      const x = from.x + transit.t * (to.x - from.x), y = from.y + transit.t * (to.y - from.y);
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(x, y);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = "#6144a3";
-      ctx.stroke();
-      this.drawDot({p:{x, y}, color:"#6144a3", radius:6, opacity:1});
-    }
     if (hover?.geometry) InversionGeometry.draw(this, box, hover);
     if (hover?.destination) this.drawDestination(hover.destination, box);
     for (const item of marks) this.drawDot(item);
     for (const item of marks) this.drawLabel(item, box);
     ctx.globalAlpha = 1;
+    if (transit) this.drawTransit(transit, box);
+  }
+
+  drawTransit({move, curved, t}, box) {
+    const ctx = this.ctx;
+    const a = this.screen(move.before, box), b = this.screen(move.after, box);
+    const dx = b.x-a.x, dy = b.y-a.y, length = Math.hypot(dx,dy);
+    if (!Number.isFinite(length) || !length) return;
+    // Bend toward the interior. Clamp the control point so the entire
+    // quadratic Bézier stays within the common viewport of the replay.
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const side = dx*(box.top+box.height/2-my) - dy*(box.left+box.width/2-mx);
+    const bend = curved ? Math.min(.36,75/length) * (side < 0 ? -1 : 1) : 0;
+    const cx = Math.max(box.left,Math.min(box.right,mx-dy*bend));
+    const cy = Math.max(box.top,Math.min(box.bottom,my+dx*bend));
+    // Split the path exactly at t to join the solid trail and dotted guide.
+    const u = 1-t;
+    const lx = u*a.x+t*cx, ly = u*a.y+t*cy;
+    const rx = u*cx+t*b.x, ry = u*cy+t*b.y;
+    const p = {x:u*lx+t*rx,y:u*ly+t*ry};
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#6243a6";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([3,5]);
+    ctx.beginPath();
+    ctx.moveTo(p.x,p.y);
+    ctx.quadraticCurveTo(rx,ry,b.x,b.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    ctx.quadraticCurveTo(lx,ly,p.x,p.y);
+    ctx.stroke();
+    this.drawDot({p,radius:13,color:"#6545af",opacity:.18});
+    this.drawDot({p,radius:6.5,color:"#5225a2",opacity:1});
+    ctx.restore();
   }
 
   grid(box, step, color, width) {
