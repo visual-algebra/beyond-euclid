@@ -2,11 +2,13 @@
 
 const Replay = (() => {
   const M = DHMath, el = id => document.getElementById(id);
-  const names = { bianchi: "Bianchi", dh: "Dedekind–Hasse" };
+  const names = { euclidean:"Euclidean", bianchi: "Bianchi", dh: "Dedekind–Hasse" };
   const pair = (a,b) => "(" + M.format(a) + ", " + M.format(b) + ")";
   const ring = f => "R₋" + M.sub(-f.m);
   const fixed = n => n.toFixed(2);
-  const steps = run => run.moves.length + 1;
+  const steps = run => run.moves.length + (run.final ? 1 : 0);
+  const blocked = run => run.moves.length ? "Stuck after " + run.moves.length +
+    (run.moves.length === 1 ? " inversion" : " inversions") : "No reducing quotient at the seed";
   const fraction = z => z.d === 1n ? M.format(z) : "(" + M.format(M.element(z.u,z.v)) + ")/" + z.d;
 
   function metrics(run) {
@@ -85,7 +87,25 @@ const Replay = (() => {
     card.querySelector("h2").textContent = title;
     card.querySelector("button").hidden = !el("return-game").hidden;
     card.querySelector("button").onclick = () => { location.hash = run.algorithm; };
-    card.querySelector(".summary").textContent = run.moves.length + (run.moves.length === 1 ? " inversion" : " inversions") +
+    const summary = card.querySelector(".summary");
+    if (run.algorithm === "euclidean") {
+      const link = document.createElement("a");
+      link.href = SeedLink.href("euclids-trap",run);
+      link.textContent = "Explore this seed in Euclid’s trap ↗";
+      card.querySelector("button").replaceWith(link);
+      card.querySelector("th:nth-child(2)").textContent = "q used";
+    }
+    if (!run.final) {
+      summary.classList.add("blocked");
+      summary.textContent = blocked(run);
+      const note = document.createElement("div");
+      note.className = "gap-message";
+      note.textContent = run.noReducingRoute
+        ? "No strictly norm-decreasing route reaches a quadratic integer."
+        : "No reducing quotient exists at the end of this route.";
+      note.append(" Can you escape by allowing the norm to increase?");
+      card.querySelector(".current").after(note);
+    } else summary.textContent = run.moves.length + (run.moves.length === 1 ? " inversion" : " inversions") +
       "  ·  Distance " + fixed(track.stats.distance) + "  ·  Largest jump " + fixed(track.stats.largest);
     track.ledger = card.querySelector(".ledger");
     track.caption = card.querySelector(".current");
@@ -160,7 +180,9 @@ const Replay = (() => {
   function start(game, both, auto) {
     stop();
     const token = version;
-    const algorithms = both ? ["bianchi","dh"] : [game.algorithm];
+    el("comparison").hidden = !both;
+    const algorithms = both ? el("comparison").value.split(",") : [game.algorithm];
+    el("runs").classList.toggle("triple", algorithms.length === 3);
     const searches = algorithms.map(alg => M.solution(new M.Game(game.field,null,alg,game),el("strategy").value));
     const runs = [];
     el("replay-title").textContent = both ? "Compare algorithms" : names[game.algorithm] + " solution";
@@ -197,7 +219,7 @@ const Replay = (() => {
   function exportAnimation() {
     pause();
     const clips = tracks.map(({run}) => trackFor(run,document.createElement("canvas")));
-    const title = clips.length === 2 ? "Bianchi and Dedekind–Hasse" : names[clips[0].run.algorithm];
+    const title = clips.map(c => names[c.run.algorithm]).join(" and ");
     const field = clips[0].run.field;
     AnimationExport.open({
       name:title + " · " + ring(field), duration:length/speed(),
@@ -217,8 +239,13 @@ const Replay = (() => {
           ctx.font = "bold 23px Georgia";
           ctx.fillText(names[run.algorithm]+"   ·   "+ring(field),x,32,width-35);
           ctx.font = "15px system-ui";
-          ctx.fillText(run.moves.length+(run.moves.length===1?" inversion":" inversions")+"   ·   Distance "+fixed(stats.distance)+"   ·   Largest jump "+fixed(stats.largest),x,54,width-35);
-          ctx.fillText(e.title+(n ? "    q/p = "+e.center : ""),x,470,width-35);
+          if (!run.final) {
+            ctx.fillStyle = "#9a3e2b";
+            ctx.fillText(blocked(run),x,54,width-35);
+            ctx.fillStyle = "#224f40";
+          } else ctx.fillText(run.moves.length+(run.moves.length===1?" inversion":" inversions")+"   ·   Distance "+fixed(stats.distance)+"   ·   Largest jump "+fixed(stats.largest),x,54,width-35);
+          const label = !run.final && n === steps(run) ? "No reducing quotient" : e.title;
+          ctx.fillText(label+(n ? (run.algorithm === "euclidean" ? "    q = " : "    q/p = ")+e.center : ""),x,470,width-35);
           ctx.font = "19px Georgia";
           ctx.fillText("(a, b) = "+e.pair,x,495,width-35);
           ctx.fillText("N(b) = "+e.norm+"      N(I) = "+e.index,x,520,width-35);

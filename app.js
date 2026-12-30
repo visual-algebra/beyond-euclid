@@ -11,8 +11,10 @@
   const pair = (a, b) => "(" + fmt(a) + ", " + fmt(b) + ")";
   const count = k => k + (k === 1 ? " inversion" : " inversions");
   const norm = a => M.normNumerator(game.field, a);
+  const incoming = SeedLink.read(M);
   const initialField = M.fieldFor(-19n);
-  let game = new M.Game(initialField, M.defaultSeed(initialField));
+  let game = incoming ? new M.Game(incoming.field,null,"bianchi",incoming)
+    : new M.Game(initialField, M.defaultSeed(initialField));
   let output = "lattice", review = null, placing = false, edit = null;
   let solutions = new Map();
 
@@ -442,9 +444,13 @@
   el("challenge-range").textContent = "Choose a whole number from 1 to " + M.maxChallenge + ".";
   el("new-challenge").addEventListener("click", () => {
     el("target-row").hidden = mode !== "compare";
-    el("challenge-target").value = game.algorithm;
+    const targets = el("comparison").value.split(",");
+    for (const option of el("challenge-target").options) {
+      option.disabled = mode === "compare" && !targets.includes(option.value);
+    }
+    el("challenge-target").value = mode === "compare" && !targets.includes(game.algorithm) ? "dh" : game.algorithm;
     el("challenge-description").textContent = mode === "compare"
-      ? "Generate one seed for both algorithms. The second route may have a different length."
+      ? "Choose a generalized algorithm for the requested minimum. The other algorithms will use the same seed."
       : "Generate a " + Replay.names[game.algorithm] + " challenge in R₋" + M.sub(-game.field.m) +
       " whose shortest reducing route takes exactly this many inversions. The final exact division is automatic.";
     el("challenge-error").textContent = "";
@@ -595,6 +601,10 @@
       detail:"Try ω/2 followed by (1 + ω)/2 in Bianchi. Then look for the single inversion that beats this route."},
     {id:"original-43", m:-43, a:[-2,4], b:[9,0], title:"Two ways out",
       detail:"Try ω/2 followed by (1 + ω)/3 with Bianchi. Compare your path with the shortest solution."},
+    {id:"gap", m:-19, a:[0,1], b:[3,0], title:"Two steps into a gap",
+      detail:"Start at ω/3. The Euclidean route runs out of reducing quotients after two inversions. Try other quotients in Euclid’s trap."},
+    {id:"exact", m:-19, a:[0,1], b:[2,0], title:"Which centers count?",
+      detail:"At ω/2 the generalized algorithms divide exactly. The Euclidean algorithm has no reducing quotient."},
     {id:"same", m:-2, a:[-2,1], b:[5,0], title:"Two identical paths",
       detail:"Every disk has radius one. With s = 0 and t = 1, both rules give exactly the same sequence."}
   ];
@@ -602,7 +612,7 @@
     const value = coords => M.element(...coords.map(BigInt));
     return {a:value(item.a), b:value(item.b)};
   };
-  let mode = "home", example = null, fresh = true;
+  let mode = "home", example = null, fresh = !incoming;
   function setExample(item) {
     if (!item && example && location.hash === "#" + example.id) {
       history.replaceState(null,"","#compare");
@@ -613,7 +623,8 @@
     el("strategy").value = item?.paper ? "paper" : "shortest";
   }
   function showReplay(auto) {
-    el("example-note").hidden = !example || (example.paper && el("strategy").value !== "paper") ||
+    el("example-note").hidden = !example ||
+      (["gap","exact"].includes(example.id) && (mode !== "compare" || !el("comparison").value.includes("euclidean"))) || (example.paper && el("strategy").value !== "paper") ||
       (!example.paper && el("strategy").value !== "shortest" && example.id !== "greedy");
     el("example-note").textContent = example ? example.title + " · " + example.detail : "";
     Replay.start(game,mode === "compare",auto);
@@ -671,6 +682,7 @@
   el("solve").onclick = () => { location.hash = game.algorithm + "-solution"; };
   el("return-game").onclick = () => { location.hash = game.algorithm; };
   el("generate").onclick = () => el("new-challenge").click();
+  el("comparison").onchange = () => showReplay(false);
   el("strategy").onchange = () => showReplay(false);
   for (const select of [el("pair-field"),el("replay-field")]) select.innerHTML = el("field").innerHTML;
   el("replay-field").onchange = event => {

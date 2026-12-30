@@ -382,3 +382,55 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .player .primary,.actions .primary { margin-top:0; }
 #target-row { margin-bottom:14px; }
 #target-row select { padding:6px; }
+
+.rules { display:grid; grid-template-columns: 2fr 3fr; align-items:center; gap:4%; margin-top:24px; padding:18px 24px; }
+.rules p { margin-top:7px; font-size:15px; color:var(--muted); }
+.rules table { border-collapse:collapse; text-align:left; font-size:15px; }
+.rules th,.rules td { padding:6px 10px; }
+.rules thead { color:var(--muted); font-size:13px; background:var(--soft); }
+.rules tbody tr { border-top:1px solid var(--line); }
+.rules tbody td:first-of-type { font:italic 19px var(--serif); }
+#runs.triple { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.triple .trajectory header { padding-inline:12px; flex-wrap:wrap; }
+.triple .summary { padding-inline:12px; font-size:13px; }
+.triple .ledger th,.triple .ledger td { padding-inline:6px; }
+.triple .ledger table { font-size:16px; }
+.trajectory a { font:600 13px var(--sans); color:var(--green); text-underline-offset:3px; }
+.trajectory .blocked { color:#9a3e2b; font-weight:600; }
+.gap-message { padding:10px 14px; background:#fff1e5; font-size:14px; }
+.gap-message a { display:inline-block; margin-top:6px; }
+.trajectory header { min-height:50px; }
+.summary { min-height:39px; }
+#replay-seed { font-size:18px; }
+#viewer .intro { margin-block:18px; }
+#viewer .intro > div:first-child { min-width:0; }
+@media (max-width:1050px) {
+  .rules { grid-template-columns:1fr; gap:14px; }
+  .triple .trajectory header { align-content:start; min-height:85px; }
+  .triple .summary { min-height:56px; }
+}
+@media (max-width:850px) {
+  #runs.triple { grid-template-columns:minmax(0,1fr); }
+  .triple .trajectory header,.triple .summary { min-height:0; }
+}
+@media (max-width:580px) {
+  .rules { padding:14px 10px; }
+  .rules table,.rules thead { font-size:12px; }
+  .rules tbody td:first-of-type { font-size:15px; }
+  .rules th,.rules td { padding-inline:3px; }
+  .hero { margin:22px 0 18px; }
+}
+/* Keep axes aligned even when one of the panel titles or summaries wraps. */
+@supports (grid-template-rows:subgrid) {
+  @media (min-width:851px) {
+    #runs { row-gap:0; }
+    .trajectory { display:grid; grid-row:span 6; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr); }
+    .trajectory header { min-height:50px; align-content:center; }
+    .trajectory .summary { min-height:39px; }
+    .trajectory .ledger { grid-row:5; }
+    .trajectory .gap-message { grid-row:6; }
+  }
+}
+@media (min-width:851px) and (max-width:1210px) {
+  .triple .trajectory header { flex-direction:column; align-items:start; justify-content:start; align-content:start; }
+}

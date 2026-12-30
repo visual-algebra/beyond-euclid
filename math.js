@@ -65,6 +65,12 @@ const DHMath = (() => {
     };
   }
 
+  // Classical division uses the same lattice but only its unit disks.
+  function coverFor(field, algorithm) {
+    return algorithm === "euclidean" && field.limit > 1n
+      ? { ...field, limit: 1n, rows: field.rows.slice(0, 2) } : field;
+  }
+
   function defaultSeed({ m }) {
     switch (m) {
       case -19n: return element(-2n, 3n, 6n);
@@ -156,7 +162,9 @@ const DHMath = (() => {
   function division(f, a, b, center, algorithm = "bianchi") {
     const p = center.d, q = element(center.u, center.v);
     let nextA = b, endCenter = element(0n), s, t;
-    if (algorithm === "bianchi") {
+    if (algorithm === "euclidean") {
+      if (p !== 1n) throw new RangeError("Euclidean quotients must be quadratic integers.");
+    } else if (algorithm === "bianchi") {
       ({ s, t } = bezout(f, center));
       const sa = multiply(f, s, a), tb = multiply(f, t, b);
       nextA = element(sa.u + tb.u, sa.v + tb.v);
@@ -179,7 +187,7 @@ const DHMath = (() => {
 
   class Game {
     constructor(field, seed, algorithm = "bianchi", pair = null) {
-      this.field = field;
+      this.field = coverFor(field, algorithm);
       this.algorithm = algorithm;
       this.a = pair?.a ?? element(seed.u, seed.v);
       this.b = pair?.b ?? element(seed.d);
@@ -237,6 +245,7 @@ const DHMath = (() => {
   // Breadth-first search counts inversions only. The last, exact division
   // has cost zero. Yield periodically so long custom seeds remain cancellable.
   function* shortest(f, seed, suffixLength = 0, algorithm = "bianchi", trace = false) {
+    f = coverFor(f, algorithm);
     if (isCenter(f, seed)) return trace ? { distance: 0, hint: null, path: [] } : { distance: 0, hint: null };
     const seen = new Set([key(f, seed)]);
     let queue = [{ z: seed, hint: null }], depth = 0, work = 0;
@@ -276,6 +285,7 @@ const DHMath = (() => {
       }
       queue = next;
     }
+    if (algorithm === "euclidean") return null;
     throw new Error("No route through this cover.");
   }
 
@@ -355,13 +365,18 @@ const DHMath = (() => {
     const run = new Game(game.field, game.seed, game.algorithm, game);
     if (strategy === "shortest") {
       const result = yield* shortest(run.field, run.seed, 0, run.algorithm, true);
-      for (const center of result.path) run.play(center);
-    } else {
-      if (strategy === "paper") run.play(element(0n, 1n, 2n));
-      while (!run.final) {
-        run.play(run.available[0]);
-        if (run.moves.length % 64 === 0) yield;
+      if (result) {
+        for (const center of result.path) run.play(center);
+        return run;
       }
+      // Exhaustion proves only that there is no strictly reducing route.
+      // Display an actual path to a dead end, without an invented exact step.
+      run.noReducingRoute = true;
+    }
+    if (strategy === "paper" && run.algorithm !== "euclidean") run.play(element(0n, 1n, 2n));
+    while (!run.final && run.available.length) {
+      run.play(run.available[0]);
+      if (run.moves.length % 64 === 0) yield;
     }
     return run;
   }

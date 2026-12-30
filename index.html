@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f5ee">
-  <title>Generalized division algorithms · Visual Algebra</title>
+  <title>Beyond Euclid · Visual Algebra</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="seed-link.js"></script>
   <script defer src="math.js"></script>
   <script defer src="geometry.js"></script>
   <script defer src="plot.js"></script>
@@ -77,29 +78,44 @@
   <main>
     <section id="home">
       <div class="hero">
-        <h1>Generalized division algorithms</h1>
-        <p>Start with a fraction in an imaginary quadratic field. Which disks lead to the shortest route?</p>
+        <h1>Beyond Euclid</h1>
+        <p>Explore two generalized division algorithms in imaginary quadratic integer rings. Can you reach a disk center in the fewest possible inversions?</p>
       </div>
       <div class="cards">
         <a class="panel" href="#bianchi">
           <canvas id="bianchi-art" aria-hidden="true"></canvas>
           <h2>Bianchi <span>→</span></h2>
-          <div class="rule">(a, b) ↦ (sa + tb, qb − pa)</div>
-          <p>Keep the ideal fixed. Choose a disk and see how Bézout coefficients determine the next point.</p>
+          <div class="rule">Preserve the ideal</div>
+          <p>Choose a disk and see how Bézout coefficients determine the next point.</p>
         </a>
         <a class="panel" href="#dh">
           <canvas id="dh-art" aria-hidden="true"></canvas>
           <h2>Dedekind–Hasse <span>→</span></h2>
-          <div class="rule">(a, b) ↦ (b, qb − pa)</div>
-          <p>Carry the denominator forward. Watch the ideal change while its class stays fixed.</p>
+          <div class="rule">Preserve the ideal class</div>
+          <p>Carry the denominator forward and watch how the ideal can change at each step.</p>
         </a>
         <a class="panel" href="#compare">
           <canvas id="compare-art" aria-hidden="true"></canvas>
           <h2>Compare <span>→</span></h2>
-          <div class="rule">One seed, two paths</div>
-          <p>Run both algorithms side by side. Compare the number of inversions, the largest jump and the total distance.</p>
+          <div class="rule">Compare the algorithms</div>
+          <p>Run any two or all three algorithms side by side, including the Euclidean algorithm.</p>
         </a>
       </div>
+      <section class="rules panel" aria-label="Division rules">
+        <div>
+          <h2>Three division rules</h2>
+          <p>Start with z = a/b and choose a disk centered at q/p. For Bianchi, choose s and t with sq + tp = 1.</p>
+          <p>With p = 1, s = 0 and t = 1, all three rules agree.</p>
+        </div>
+        <table>
+          <thead><tr><th>Algorithm</th><th>Next pair</th><th>Preserves</th></tr></thead>
+          <tbody>
+            <tr><th>Euclidean</th><td>(b, qb − a)</td><td>Ideal</td></tr>
+            <tr><th>Bianchi</th><td>(sa + tb, qb − pa)</td><td>Ideal</td></tr>
+            <tr><th>Dedekind–Hasse</th><td>(b, qb − pa)</td><td>Ideal class</td></tr>
+          </tbody>
+        </table>
+      </section>
       <div class="section-line examples-title"><h2>Worked examples</h2><a href="https://visual-algebra.github.io/division-covers/">Explore division covers ↗</a></div>
       <div id="examples" class="examples"></div>
     </section>
@@ -240,6 +256,12 @@
       <div class="intro">
         <div><h1 id="replay-title">Compare</h1><p id="replay-seed"></p></div>
         <div class="actions">
+          <select id="comparison" aria-label="Algorithms to compare">
+            <option value="euclidean,bianchi,dh">All three algorithms</option>
+            <option value="bianchi,dh">Bianchi + Dedekind–Hasse</option>
+            <option value="euclidean,bianchi">Euclidean + Bianchi</option>
+            <option value="euclidean,dh">Euclidean + Dedekind–Hasse</option>
+          </select>
           <button id="return-game" hidden>Back to game</button>
           <select id="replay-field" aria-label="Quadratic field"></select>
           <button data-pair>Enter pair</button>
@@ -337,8 +359,9 @@
       <h3>Choose a challenge</h3>
       <p>Select a field and choose <b>New challenge</b>. Enter the number of inversions you want the shortest solution to take. The app checks the minimum using only disks that strictly contain the point. You can replay the seed with Restart.</p>
       <h3>Compare solutions</h3>
-      <p>Choose <b>See solution</b> to replay from the starting pair. <b>Compare</b> uses the same pair for both algorithms. When generating a comparison, choose which algorithm gets the requested minimum. The other minimum is measured independently.</p>
-      <p><b>Shortest route</b> searches all reducing choices breadth first. <b>Smallest remainder</b> minimizes the next denominator norm at each step. Ties favor smaller p, then lower rows, then smaller real parts. The paper examples start at ω/2 and then minimize the next norm. Change the rule to explore other routes.</p>
+      <p>Choose <b>See solution</b> to replay from the starting pair. <b>Compare</b> uses the same starting pair for any two or all three algorithms. When generating a comparison, choose a generalized algorithm for the requested minimum. The others run independently.</p>
+      <p><b>Euclidean</b> uses only unit disks and stops at a quadratic integer. In a gap or on an uncovered boundary there is no strictly reducing quotient. If the shortest-route search exhausts every reducing choice, the panel shows one path to a dead end. To try quotients that keep or increase the norm, open the same seed in Euclid’s trap.</p>
+      <p><b>Shortest route</b> searches all reducing choices breadth first. <b>Smallest remainder</b> minimizes the next denominator norm at each step. Ties favor smaller p, then lower rows, then smaller real parts. On Paper route, the two generalized algorithms start at ω/2 and then minimize the next norm. Euclidean always uses unit disks. Change the rule to explore other routes.</p>
       <p>Use the arrows or slider to visit any division. Distances use the actual plotted points and depend on the chosen route and Bézout coefficients. Export a looping GIF or, where supported, an MP4.</p>
       <h3>Read the disks</h3>
       <p>The red disk has center q/p and radius 1/p. Bianchi maps its interior outside the blue disk of radius 1/p centered at −s/p. Dedekind–Hasse maps it outside the blue unit disk centered at 0. The product of the arrow lengths equals the product of these radii.</p>
@@ -356,21 +379,21 @@
       <p>Drag to pan, scroll or pinch to zoom, or set bounds with <b>Zoom</b>. With the plot focused, use the arrow keys, +, −, Home or Enter.</p>
     </div>
   </dialog>
-  <noscript>Enable JavaScript to play Generalized division algorithms.</noscript>
+  <noscript>Enable JavaScript to play Beyond Euclid.</noscript>
   <dialog id="va-cite" aria-labelledby="va-title">
     <div><h2 id="va-title">How to cite</h2><button type="button" id="va-close">Close</button></div>
     <label for="va-format">Format</label>
     <select id="va-format">
       <option>BibTeX</option><option>APA</option><option>MLA</option><option>Chicago</option>
     </select>
-    <p id="va-apa" hidden>Macauley, M. (2026). <i>Generalized division algorithms. Visual Algebra</i>. https://visual-algebra.github.io/dh-algorithm/</p>
-    <p id="va-mla" hidden>Macauley, Matthew. <i>Generalized division algorithms. Visual Algebra</i>, 2026. https://visual-algebra.github.io/dh-algorithm/.</p>
-    <p id="va-chicago" hidden>Macauley, Matthew. “Generalized division algorithms. Visual Algebra.”. 2026. https://visual-algebra.github.io/dh-algorithm/.</p>
-    <pre id="va-bib">@misc{macauleyDivisionAlgorithms,
+    <p id="va-apa" hidden>Macauley, M. (2026). <i>Beyond Euclid. Visual Algebra</i>. https://visual-algebra.github.io/beyond-euclid/</p>
+    <p id="va-mla" hidden>Macauley, Matthew. <i>Beyond Euclid. Visual Algebra</i>, 2026. https://visual-algebra.github.io/beyond-euclid/.</p>
+    <p id="va-chicago" hidden>Macauley, Matthew. “Beyond Euclid. Visual Algebra.”. 2026. https://visual-algebra.github.io/beyond-euclid/.</p>
+    <pre id="va-bib">@misc{macauleyBeyondEuclid,
   author = {Macauley, Matthew},
-  title = {{Generalized division algorithms. Visual Algebra}},
+  title = {{Beyond Euclid. Visual Algebra}},
   year = {2026},
-  howpublished = {Visual Algebra web apps. \url{https://visual-algebra.github.io/dh-algorithm/}}
+  howpublished = {Visual Algebra web apps. \url{https://visual-algebra.github.io/beyond-euclid/}}
 }</pre>
     <button type="button" data-va-copy="va-bib">Copy BibTeX</button>
     <span role="status"></span>

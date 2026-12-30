@@ -301,3 +301,43 @@ test("DH hints, replay and challenge lengths in all nine rings", () => {
     }
   }
 });
+
+test("Unit disks give the same shortest paths for all three algorithms in norm-Euclidean rings", () => {
+  for (const m of rings.slice(0,5)) {
+    const f = fieldFor(m);
+    for (const z of [M.defaultSeed(f),e(0n),e(13n,-6n,19n)]) {
+      const solutions = ["euclidean","bianchi","dh"].map(alg=>finish(M.solution(new Game(f,z,alg))));
+      const path = run => [...run.moves,run.final].map(({center,nextA,nextB})=>[center,nextA,nextB]);
+      assert.deepEqual(path(solutions[0]),path(solutions[1]));
+      assert.deepEqual(path(solutions[0]),path(solutions[2]));
+    }
+  }
+});
+
+test("Euclidean exact division requires a lattice point, and gaps do not produce an exact step", () => {
+  const f = fieldFor(-19n);
+  const g = new Game(f,halfOmega,"euclidean");
+  assert.equal(g.field.limit,1n);
+  assert.equal(f.limit,2n);
+  assert.equal(g.final,null);
+  assert.deepEqual(g.available,[]);
+  assert.throws(()=>g.play(e(1n,1n,2n),false),/cover/);
+  assert.equal(finish(M.solution(g)).noReducingRoute,true);
+  for (const alg of ["bianchi","dh"]) assert.equal(new Game(f,halfOmega,alg).final.norm,0n);
+  const start = new Game(f,e(0n,1n,3n),"euclidean");
+  for (const strategy of ["shortest","greedy","paper"]) {
+    const run = finish(M.solution(start,strategy));
+    assert.equal(run.moves.length,2);
+    assert.equal(run.final,null);
+    assert.equal(!!run.noReducingRoute,strategy==="shortest");
+    for (const m of run.moves) {
+      assert.equal(m.p,1n);
+      assert.deepEqual(m.nextA,m.b);
+      assert.ok(m.norm < m.startNorm);
+      assert.equal(M.idealIndex(f,m.nextA,m.nextB),run.idealNorm);
+    }
+  }
+  const success = finish(M.solution(new Game(f,e(1n,0n,2n),"euclidean")));
+  assert.equal(success.moves.length,1);
+  assert.equal(success.final.norm,0n);
+});
