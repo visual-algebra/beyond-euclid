@@ -104,15 +104,16 @@
       <section class="rules panel" aria-label="Division rules">
         <div>
           <h2>Three division rules</h2>
-          <p>Start with z = a/b and choose a disk centered at q/p. For Bianchi, choose s and t with sq + tp = 1.</p>
-          <p>With p = 1, s = 0 and t = 1, all three rules agree.</p>
+          <p>Start with <i>z = a/b</i> and choose a disk centered at <i>q/p</i>, where <i>p</i> is a product of inert primes.</p>
+          <p>The <strong>Bianchi algorithm</strong> uses Bézout coefficients satisfying <i>sq + tp = 1</i>, so each inversion belongs to the Bianchi group <span class="group-name">PSL₂(<i>R<sub>m</sub></i>)</span>. The <strong>Dedekind–Hasse algorithm</strong> is motivated by the Dedekind–Hasse norm criterion for principal ideal domains.</p>
+          <p>When <i>p = 1</i>, taking <i>s = 0</i> and <i>t = 1</i> recovers the Euclidean algorithm in both cases.</p>
         </div>
         <table>
-          <thead><tr><th>Algorithm</th><th>Next pair</th><th>Preserves</th></tr></thead>
+          <thead><tr><th>Algorithm</th><th>Next pair</th><th>Preserves</th><th>Guaranteed termination</th></tr></thead>
           <tbody>
-            <tr><th>Euclidean</th><td>(b, qb − a)</td><td>Ideal</td></tr>
-            <tr><th>Bianchi</th><td>(sa + tb, qb − pa)</td><td>Ideal</td></tr>
-            <tr><th>Dedekind–Hasse</th><td>(b, qb − pa)</td><td>Ideal class</td></tr>
+            <tr><th>Euclidean</th><td>(b, qb − a)</td><td>Ideal</td><td>Euclidean domain</td></tr>
+            <tr><th>Bianchi</th><td>(sa + tb, qb − pa)</td><td>Ideal</td><td>PID</td></tr>
+            <tr><th>Dedekind–Hasse</th><td>(b, qb − pa)</td><td>Ideal class</td><td>PID</td></tr>
           </tbody>
         </table>
       </section>

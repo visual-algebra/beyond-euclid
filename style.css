@@ -386,7 +386,10 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .rules { display:grid; grid-template-columns: 2fr 3fr; align-items:center; gap:4%; margin-top:24px; padding:18px 24px; }
 .rules p { margin-top:7px; font-size:15px; color:var(--muted); }
 .rules table { border-collapse:collapse; text-align:left; font-size:15px; }
-.rules th,.rules td { padding:6px 10px; }
+.rules th,.rules td { padding:12px 8px; }
+.rules p i,.rules .group-name { font:italic 1.1em var(--serif); white-space:nowrap; }
+.rules .group-name { font-style:normal; }
+.rules .group-name i { font-size:inherit; }
 .rules thead { color:var(--muted); font-size:13px; background:var(--soft); }
 .rules tbody tr { border-top:1px solid var(--line); }
 .rules tbody td:first-of-type { font:italic 19px var(--serif); }
@@ -433,4 +436,19 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 }
 @media (min-width:851px) and (max-width:1210px) {
   .triple .trajectory header { flex-direction:column; align-items:start; justify-content:start; align-content:start; }
+}
+
+@media (max-width:480px) {
+  .rules table { table-layout:fixed; width:100%; overflow-wrap:anywhere; }
+  .rules th,.rules td { padding:8px 2px; }
+  .rules th:nth-child(1) { width:25%; }
+  .rules th:nth-child(2) { width:28%; }
+  .rules th:nth-child(3) { width:21%; }
+}
+
+@media (max-width:370px) {
+  .rules thead { font-size:10px; }
+  .rules th:nth-child(1) { width:24%; }
+  .rules th:nth-child(2) { width:27%; }
+  .rules th:nth-child(3) { width:22%; }
 }
