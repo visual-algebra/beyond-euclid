@@ -386,6 +386,7 @@
   function resetRun(field, seed, pair = null, algorithm = game.algorithm, bound = pair?.bound ?? 0, auto = false) {
     game = new M.Game(field, seed, algorithm, pair);
     game.bound = bound;
+    updateRelatedLinks();
     if (algorithm === "euclidean") el("trap-options").replaceChildren(Replay.trapLinks(game));
     el("field").value = field.m;
     if (!pair) setExample(null);
@@ -665,6 +666,39 @@
     }
     Replay.start(game,mode === "compare",auto);
   }
+  function updateRelatedLinks() {
+    el("trap-link").href = SeedLink.href("euclids-trap",game);
+    const covers = new URL("../division-covers/",location.href);
+    if (location.protocol === "file:") covers.pathname += "index.html";
+    covers.searchParams.set("m",game.field.m);
+    el("covers-link").href = el("covers-example").href = covers.href;
+  }
+
+  const nav = el("algorithm-nav"), toggle = el("algorithms"), links = el("algorithm-links");
+  function expandAlgorithms(open) {
+    toggle.setAttribute("aria-expanded",String(open));
+    links.hidden = !open;
+  }
+  toggle.onclick = () => expandAlgorithms(links.hidden);
+  links.onclick = () => expandAlgorithms(false);
+  nav.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      expandAlgorithms(false);
+      toggle.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      expandAlgorithms(true);
+      const items = [...links.querySelectorAll("a")];
+      const down = event.key === "ArrowDown";
+      const index = items.indexOf(document.activeElement);
+      items[index < 0 ? (down ? 0 : items.length-1) :
+        (index + (down ? 1 : -1) + items.length) % items.length].focus();
+    }
+  });
+  for (const type of ["click","focusin"]) document.addEventListener(type,event => {
+    if (!nav.contains(event.target)) expandAlgorithms(false);
+  });
+
   function navigate() {
     Replay.stop();
     const key = location.hash.slice(1);
@@ -679,10 +713,16 @@
       if (link.hash.slice(1) === mode.replace("-solution","")) link.setAttribute("aria-current","page");
       else link.removeAttribute("aria-current");
     }
+    expandAlgorithms(false);
+    toggle.classList.toggle("active",!!links.querySelector("[aria-current]"));
     window.scrollTo(0,0);
+    updateRelatedLinks();
     if (mode === "home") return;
     const classical = algorithm === "euclidean";
-    if (fresh && classical) game = new M.Game(M.fieldFor(-1n),gaussianSeed,algorithm);
+    if (fresh && classical) {
+      game = new M.Game(M.fieldFor(-1n),gaussianSeed,algorithm);
+      updateRelatedLinks();
+    }
     fresh = false;
     el("euclidean-rule").hidden = !classical;
     el("integer-note").hidden = !classical;

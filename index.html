@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f5ee">
   <title>Beyond Euclid · Visual Algebra</title>
-  <link rel="stylesheet" href="style.css?v=euclid1">
+  <link rel="stylesheet" href="style.css?v=app-menu">
   <script defer src="seed-link.js"></script>
   <script defer src="math.js?v=euclid1"></script>
   <script defer src="geometry.js"></script>
@@ -14,7 +14,7 @@
   <script defer src="animation-export.js"></script>
   <script defer src="replay.js?v=euclid1"></script>
   <script defer src="builder.js?v=euclid1"></script>
-  <script defer src="app.js?v=euclid1"></script>
+  <script defer src="app.js?v=app-menu"></script>
   <script async src="https://gc.zgo.at/count.js" data-goatcounter="https://visual-algebra.goatcounter.com/count"></script>
   <style>
     .va-footer .va-author, .va-footer .va-social { display: flex; align-items: center; justify-content: center }
@@ -75,8 +75,18 @@
       </div>
       <nav aria-label="App menu" id="modes">
         <a id="home-link" href="#home"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-8 9 8v11h-6v-8H9v8H3z"/></svg><span>Home</span></a>
-        <a href="#euclidean">Euclidean</a><a href="#bianchi">Bianchi</a><a href="#dh">Dedekind–Hasse</a><a href="#compare">Compare</a>
+        <div id="algorithm-nav">
+          <button id="algorithms" aria-expanded="false" aria-controls="algorithm-links">Algorithms ▾</button>
+          <div id="algorithm-links" hidden>
+            <a href="#euclidean">Euclidean</a>
+            <a href="#bianchi">Bianchi</a>
+            <a href="#dh">Dedekind–Hasse</a>
+          </div>
+        </div>
+        <a href="#compare">Compare</a>
         <button id="examples-menu" aria-haspopup="dialog">Examples ▾</button>
+        <a id="trap-link" href="../euclids-trap/" target="_blank" rel="noopener noreferrer" title="Open Euclid’s Trap in a new tab"><span>Euclid’s Trap</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></a>
+        <a id="covers-link" href="../division-covers/" target="_blank" rel="noopener noreferrer" title="Open Division Covers in a new tab"><span>Division Covers</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3 10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></a>
       </nav>
       <button class="guide-button" id="open-guide"><span class="info-icon" aria-hidden="true">?</span>How to play</button>
     </div>
@@ -130,7 +140,7 @@
           </tbody>
         </table>
       </section>
-      <div class="section-line examples-title"><h2>Worked examples</h2><a href="https://visual-algebra.github.io/division-covers/">Explore division covers ↗</a></div>
+      <div class="section-line examples-title"><h2>Worked examples</h2><a id="covers-example" href="../division-covers/" target="_blank" rel="noopener noreferrer">Explore division covers ↗</a></div>
       <div id="examples" class="examples"></div>
     </section>
     <section id="single" hidden>
