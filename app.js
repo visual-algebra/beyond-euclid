@@ -44,7 +44,11 @@
     const run = game, point = run.point;
     if (solutions.has(point)) return;
     solutions.set(point, null);
-    const search = M.shortest(run.field, point, 0, run.algorithm);
+    const search = (function* () {
+      const best = yield* M.shortest(run.field,point,0,run.algorithm);
+      if (!run.bound || !best?.distance) return best;
+      return (yield* M.shortest(run.field,point,0,run.algorithm,false,run.bound,best.distance)) ?? best;
+    })();
     function resume() {
       if (game !== run) return;
       if (game.point !== point && game.seed !== point) {
@@ -284,10 +288,9 @@
     }
   }
 
-  function renderHistory(scrollToLast = false) {
+  function renderHistory() {
     const list = el("history-list");
-    const scroll = list.scrollTop, focused = document.activeElement?.closest(".history-row")?.dataset.move;
-    const atEnd = list.scrollHeight - list.clientHeight - scroll <= 2;
+    const focused = document.activeElement?.closest(".history-row")?.dataset.move;
     const fragment = document.createDocumentFragment();
     const selected = review ?? game.moves.length - 1;
     const ideals = checked("show-ideal"), divisions = checked("show-division");
@@ -312,7 +315,6 @@
       const index = b ? Number(row.dataset.move) + 1 : game.moves.length + 1;
       const symbol = game.algorithm === "dh" ? name("I", index) : "I";
       appendText(line, "entry-math", symbol + " = " + (b ? pair(a, b) + " = (" + fmt(game.principal(a,b)) + ")" : idealResult()));
-      appendText(line, "norm", "N(" + symbol + ") = " + (b ? M.idealIndex(game.field,a,b) : norm(a)));
       row.append(line);
     }
     function showDivision(row, i, move) {
@@ -363,19 +365,25 @@
       fragment.append(final);
     }
     list.replaceChildren(fragment);
-    list.scrollTop = scrollToLast || (atEnd && review === null) ? list.scrollHeight : scroll;
     if (focused !== undefined) list.querySelector('[data-move="' + focused + '"]')?.focus({ preventScroll: true });
+  }
+
+  function resetView() {
+    const b = game.bound;
+    if (b) plot.setBounds(-b,b,-b,b);
+    else plot.resetView();
   }
 
   function refreshRun() {
     solve();
     refreshBoard();
-    renderHistory(true);
+    renderHistory();
     plot.showPoint(game.point);
   }
 
-  function resetRun(field, seed, pair = null, algorithm = game.algorithm) {
+  function resetRun(field, seed, pair = null, algorithm = game.algorithm, bound = pair?.bound ?? 0) {
     game = new M.Game(field, seed, algorithm, pair);
+    game.bound = bound;
     el("field").value = field.m;
     if (!pair) setExample(null);
     solutions = new Map();
@@ -388,7 +396,7 @@
       showReplay(false);
     } else if (mode !== "home") {
       refreshRun();
-      plot.resetView();
+      resetView();
     }
   }
 
@@ -469,7 +477,7 @@
 
   let challengeFrame;
   function challengeBusy(busy) {
-    el("challenge-start").disabled = el("challenge-target").disabled = lengthInput.disabled = busy;
+    el("window-bound").disabled = el("challenge-start").disabled = el("challenge-target").disabled = lengthInput.disabled = busy;
     el("challenge-status").textContent = busy ? "Finding a seed…" : "";
   }
   challengeDialog.addEventListener("close", () => {
@@ -480,7 +488,11 @@
   el("challenge-form").addEventListener("submit", event => {
     event.preventDefault();
     if (lengthInput.disabled) return;
-    const search = M.challenge(game.field, lengthInput.valueAsNumber, game.seed, Math.random, el("challenge-target").value);
+    const bound = Number(el("window-bound").value);
+    const target = el("challenge-target").value;
+    const selected = mode === "compare" ? el("comparison").value.split(",") : [target];
+    const search = M.windowChallenge(game.field,lengthInput.valueAsNumber,game.seed,target,selected,bound);
+    const deadline = performance.now()+8000;
     el("challenge-error").textContent = "";
     challengeBusy(true);
     function resume() {
@@ -488,10 +500,11 @@
       const start = performance.now();
       try {
         do {
+          if (bound && performance.now()>deadline) throw new Error("Search timed out. Try a larger window or fewer inversions.");
           const result = search.next();
           if (result.done) {
             challengeDialog.close();
-            resetRun(game.field, result.value);
+            resetRun(game.field,result.value,null,game.algorithm,bound);
             if (!el("single").hidden && window.matchMedia("(max-width: 750px)").matches) {
               el("plane").closest(".board").scrollIntoView({ block: "start" });
             }
@@ -569,7 +582,7 @@
 
   el("zoom-in").addEventListener("click", () => plot.zoom(1.5));
   el("zoom-out").addEventListener("click", () => plot.zoom(1 / 1.5));
-  el("reset-view").addEventListener("click", () => plot.resetView());
+  el("reset-view").addEventListener("click", () => resetView());
   el("open-guide").addEventListener("click", () => el("guide-dialog").showModal());
   for (const button of document.querySelectorAll(".close-dialog")) {
     button.addEventListener("click", () => button.closest("dialog").close());
@@ -660,6 +673,7 @@
     el("bianchi-rule").hidden = algorithm !== "bianchi";
     el("dh-rule").hidden = algorithm !== "dh";
     if (item) {
+      if (["gap","exact"].includes(item.id)) el("comparison").value = "euclidean,bianchi,dh";
       setExample(item);
       resetRun(M.fieldFor(BigInt(item.m)),null,inputPair(item),algorithm);
     } else if (mode.endsWith("-solution")) {
@@ -670,7 +684,7 @@
       setInputs(game.seed);
       createLegend();
       refreshRun();
-      plot.resetView();
+      resetView();
     } else resetRun(game.field,game.seed,game,algorithm);
   }
   for (const list of document.querySelectorAll(".examples")) {

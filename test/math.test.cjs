@@ -361,3 +361,25 @@ test("principal generators divide both entries and have the ideal index", () => 
     }
   }
 });
+
+test("Square windows include edges and check both complex coordinates", () => {
+  const f = fieldFor(-1n);
+  assert.ok(M.insideWindow(f,e(-3n,3n),3));
+  assert.ok(!M.insideWindow(f,e(31n,0n,10n),3));
+  assert.ok(!M.insideWindow(fieldFor(-19n),e(-1n,2n),3));
+});
+
+test("A shared bounded challenge keeps shortest routes within the window", () => {
+  let state = 123;
+  const random = () => ((state = (Math.imul(state,1664525)+1013904223)>>>0)/2**32);
+  const f = fieldFor(-19n), algorithms = ["bianchi","dh","euclidean"];
+  const seed = finish(M.windowChallenge(f,5,null,"bianchi",algorithms,3,random));
+  assert.ok(solve(f,seed).distance >= 5);
+  for (const algorithm of algorithms) {
+    const game = new Game(f,seed,algorithm);
+    const run = finish(M.solution(game,"shortest",3));
+    assert.ok(run.fits);
+    assert.equal(run.moves.length,finish(M.solution(game)).moves.length);
+    assert.ok(run.moves.every(move => M.insideWindow(f,move.after,3)));
+  }
+});

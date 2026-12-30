@@ -129,7 +129,7 @@ h2 { font-size: 24px; line-height: 1.1; letter-spacing: -.035em; }
 .sequence-options { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; margin-top: 11px; }
 .sequence-options label { gap: 4px; font-size: 12px; }
 .sequence-options input { width: 13px; height: 13px; }
-.history-list { max-height: clamp(178px, 30vh, 390px); overflow: auto; border-top: 1px solid var(--line); scrollbar-color: #aab9a6 transparent; }
+.history-list { border-top: 1px solid var(--line); }
 .history-row { width: 100%; overflow-wrap: anywhere; font-size: 13px; display: block; border: 0; border-radius: 0; padding: 10px 18px 11px; text-align: left; background: transparent; color: var(--ink); font-weight: 400; }
 .history-row + .history-row { border-top: 1px solid #e1e5d9; }
 .history-row[aria-pressed="true"] { background: #f0f4ea; box-shadow: inset 3px 0 #577a5e; }
@@ -232,7 +232,6 @@ dialog::backdrop { background: #17261d5c; }
   .recurrence { font-size: 18px; padding-left: 10px; }
   .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #plane { height: clamp(300px, 43vh, 410px); }
-  .history-list { max-height: 300px; }
   .coordinate input, .bounds-grid input { font-size: 16px; }
 }
 @media (max-width: 580px) {
@@ -341,14 +340,12 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .trajectory canvas { width:100%; height:clamp(280px,38vh,450px); display:block; border-block:1px solid var(--line); }
 .summary { padding:3px 18px 12px; font-size:14px; font-variant-numeric:tabular-nums; color:var(--muted); }
 .current { padding:9px 16px; font:18px/1.4 var(--serif); overflow-wrap:anywhere; }
-.ledger { max-height:330px; overflow:auto; }
-.ledger table { text-align:right; width:100%; border-collapse:collapse; white-space:nowrap; font:17px var(--serif); font-variant-numeric:tabular-nums; }
+.ledger table { text-align:right; width:100%; border-collapse:collapse; white-space:normal; overflow-wrap:anywhere; font:17px var(--serif); font-variant-numeric:tabular-nums; }
 .ledger th,.ledger td { padding:6px 10px; border-top:1px solid var(--line); }
 .ledger th { position:sticky; top:0; font:600 13px var(--sans); background:var(--soft); }
 .ledger tr { cursor:pointer; }
 .ledger tr:hover { background:var(--soft); }
 .ledger .selected { background:#dceadf; color:#123f35; }
-.ledger button { padding:2px 6px; }
 #explain-count,#replay-status { color:var(--muted); font-size:14px; }
 @media(max-width:950px) {
   .cards { gap:12px; }
@@ -463,4 +460,8 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 #export { display:inline-flex; align-items:center; gap:6px; }
 #play { min-width:132px; white-space:nowrap; }
 .trajectory .current { font-size:17px; }
-.ledger .principal { display:block; font-size:15px; color:var(--green); }
+.ledger table :is(th,td):first-child { width:1%; padding-inline:3px; text-align:center; }
+.ledger button { min-width:0; padding:2px 4px; }
+.ledger td:last-child { font-weight:600; color:var(--green); }
+.window-label { margin:14px 0 6px; }
+#window-bound { padding:6px; }

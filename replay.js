@@ -49,7 +49,7 @@ const Replay = (() => {
     plot.hover = move && time > n ? {value:move.center,endCenter:move.endCenter} : null;
     const ratio = art ? w/h : Math.max(.1,(w-62)/(h-52));
     const spanY = Math.max(art ? 2.7 : 3.1, (extents.width+1.25)/ratio, extents.height+1.25);
-    plot.view = {x:stats.x,y:stats.y,spanY};
+    plot.view = extents.bound ? {x:0,y:0,spanX:2*extents.bound,spanY:2*extents.bound} : {x:stats.x,y:stats.y,spanY};
     plot.draw();
   }
 
@@ -68,7 +68,7 @@ const Replay = (() => {
     return {
       title:!n ? "Seed" : move.norm ? "Inversion " + n : "Exact division",
       center:move ? fraction(move.center) : "—",
-      ideal:"(" + M.format(run.principal(a,b)) + ")", pair:pair(a,b), norm:M.normNumerator(run.field,b), index:M.idealIndex(run.field,a,b),
+      ideal:"(" + M.format(run.principal(a,b)) + ")", pair:pair(a,b), norm:M.normNumerator(run.field,b),
       point:move ? move.after : run.seed,
       coefficients:move?.s ? "s = " + M.format(move.s) + ", t = " + M.format(move.t) : ""
     };
@@ -79,7 +79,7 @@ const Replay = (() => {
     card.className = "panel trajectory";
     card.innerHTML = '<header><h2></h2><button>Play this seed →</button></header>' +
       '<div class="summary"></div><canvas></canvas><div class="current"></div>' +
-      '<div class="ledger"><table><thead><tr><th>k</th><th>q/p used</th><th>(aₖ, bₖ)</th><th>N(bₖ)</th><th>N(Iₖ)</th></tr></thead><tbody></tbody></table></div>';
+      '<div class="ledger"><table><thead><tr><th>k</th><th>q/p used</th><th>(aₖ, bₖ)</th><th>N(bₖ)</th><th>Ideal Iₖ</th></tr></thead><tbody></tbody></table></div>';
     el("runs").append(card);
     const track = trackFor(run,card.querySelector("canvas"));
     const title = names[run.algorithm];
@@ -107,7 +107,6 @@ const Replay = (() => {
       card.querySelector(".current").after(note);
     } else summary.textContent = run.moves.length + (run.moves.length === 1 ? " inversion" : " inversions") +
       "  ·  Distance " + fixed(track.stats.distance) + "  ·  Largest jump " + fixed(track.stats.largest);
-    track.ledger = card.querySelector(".ledger");
     track.caption = card.querySelector(".current");
     track.entries = Array.from({length:steps(run)+1}, (_,n) => entry(run,n));
     const body = card.querySelector("tbody");
@@ -118,11 +117,7 @@ const Replay = (() => {
       jump.textContent = n;
       jump.setAttribute("aria-label", "Show " + title + " " + e.title.toLowerCase());
       row.insertCell().append(jump);
-      for (const value of [e.center,e.pair,e.norm,e.index]) row.insertCell().textContent = value;
-      const principal = document.createElement("span");
-      principal.className = "principal";
-      principal.textContent = "I" + M.sub(n) + " = " + e.ideal;
-      row.cells[2].append(principal);
+      for (const value of [e.center,e.pair,e.norm,e.ideal]) row.insertCell().textContent = value;
       row.onclick = () => seek(n);
       return row;
     });
@@ -139,10 +134,6 @@ const Replay = (() => {
       track.rows[track.selected]?.classList.remove("selected");
       track.rows.forEach((row,i) => { row.hidden = i > n; });
       track.rows[n].classList.add("selected");
-      const rect = track.rows[n].getBoundingClientRect(), box = track.ledger.getBoundingClientRect();
-      if (rect.top < box.top+32 || rect.bottom > box.bottom) {
-        track.ledger.scrollTop += rect.top - box.top - box.height/2;
-      }
       track.selected = n;
       const e = track.entries[n];
       track.caption.textContent = e.title + "  ·  I" + M.sub(n) + " = " + e.ideal + "  ·  " + (e.point ? "z" + M.sub(n) + " = " + fraction(e.point) :
@@ -213,7 +204,11 @@ const Replay = (() => {
       }
       el("replay-status").textContent = "";
       tracks = runs.map(panel);
-      extents = {width:Math.max(...tracks.map(t=>t.stats.width)),height:Math.max(...tracks.map(t=>t.stats.height))};
+      const bound = runs.every(r=>r.fits) ? game.bound : 0;
+      if (game.bound) el("replay-status").textContent = bound
+        ? "Fixed window · ±" + bound + " on both axes"
+        : "This selection exceeds the requested window. Showing the full route. Generate a new challenge to fit these algorithms.";
+      extents = {bound,width:Math.max(...tracks.map(t=>t.stats.width)),height:Math.max(...tracks.map(t=>t.stats.height))};
       length = Math.max(...runs.map(steps));
       el("step").max = length;
       controls.forEach(c => c.disabled = false);
@@ -256,7 +251,7 @@ const Replay = (() => {
           ctx.fillText(label+(n ? (run.algorithm === "euclidean" ? "    q = " : "    q/p = ")+e.center : ""),x,470,width-35);
           ctx.font = "19px Georgia";
           ctx.fillText("(a, b) = "+e.pair,x,495,width-35);
-          ctx.fillText("I = "+e.ideal+"    N(b) = "+e.norm+"    N(I) = "+e.index,x,520,width-35);
+          ctx.fillText("I = "+e.ideal+"    N(b) = "+e.norm,x,520,width-35);
         }
         ctx.fillStyle="#224f40";
         ctx.fillRect(0,535,960*t,5);

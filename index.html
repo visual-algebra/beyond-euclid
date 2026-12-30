@@ -264,7 +264,7 @@
         <div class="actions">
           <select id="comparison" aria-label="Algorithms to compare">
             <option value="euclidean,bianchi,dh">All three algorithms</option>
-            <option value="bianchi,dh">Bianchi + Dedekind–Hasse</option>
+            <option value="bianchi,dh" selected>Bianchi + Dedekind–Hasse</option>
             <option value="euclidean,bianchi">Euclidean + Bianchi</option>
             <option value="euclidean,dh">Euclidean + Dedekind–Hasse</option>
           </select>
@@ -366,6 +366,10 @@
         <input id="challenge-length" type="number" min="1" step="1" required value="5" inputmode="numeric" aria-describedby="challenge-range">
       </div>
       <p class="seed-detail" id="challenge-range"></p>
+      <label class="section-line window-label">Keep solution within
+        <select id="window-bound"><option value="0">Unrestricted</option><option value="2">±2</option><option value="3">±3</option><option value="4">±4</option><option value="5">±5</option><option value="10">±10</option></select>
+      </label>
+      <p class="dialog-note">Applies to both coordinates of every point on the shortest solution for each selected algorithm.</p>
       <p class="form-message" id="challenge-error" role="alert"></p>
       <div class="challenge-actions">
         <button type="submit" class="primary" id="challenge-start">Start challenge</button>
@@ -396,7 +400,7 @@
       <p>The highlights, optimal move and both minima refer to the displayed cover with strictly decreasing norms. Turn the restriction back on at any point to resume reducing.</p>
       <h3>Follow the algebra</h3>
       <p>Write zₖ = aₖ/bₖ. Both algorithms set bₖ₊₁ = qbₖ − paₖ. For <b>Bianchi</b>, choose sq + tp = 1 and set aₖ₊₁ = saₖ + tbₖ. This keeps I = (aₖ, bₖ) fixed. The last nonzero entry generates the initial ideal.</p>
-      <p>For <b>Dedekind–Hasse</b>, set aₖ₊₁ = bₖ. With these inertial division covers, the class of Iₖ = (aₖ, bₖ) stays fixed, even if the ideal changes. The final entry generates the last ideal and need not be a gcd of the initial pair. N(Iₖ) counts residue classes modulo Iₖ.</p>
+      <p>For <b>Dedekind–Hasse</b>, set aₖ₊₁ = bₖ. With these inertial division covers, the class of Iₖ = (aₖ, bₖ) stays fixed, even if the ideal changes. The final entry generates the last ideal and need not be a gcd of the initial pair. The Ideal column shows a single generator for each ideal.</p>
       <p>Select a history entry to revisit a move. Undo lets you try a different choice.</p>
       <h3>Change the seed or view</h3>
       <p>Enter fractions or finite decimals in the basis <span class="math">{1, ω}</span>, or choose <b>Pick on plot</b> and then Apply. The least positive integer clearing both coordinates gives the initial denominator.</p>

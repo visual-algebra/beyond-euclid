@@ -212,6 +212,7 @@ const DHMath = (() => {
     constructor(field, seed, algorithm = "bianchi", pair = null) {
       this.field = coverFor(field, algorithm);
       this.algorithm = algorithm;
+      this.bound = pair?.bound ?? 0;
       this.a = pair?.a ?? element(seed.u, seed.v);
       this.b = pair?.b ?? element(seed.d);
       this.seed = pair ? divide(field, this.a, this.b) : seed;
@@ -276,20 +277,31 @@ const DHMath = (() => {
     return d + ":" + a + ":" + (b < c ? b : c);
   }
 
+  // Compare both coordinates exactly, squaring the imaginary one to
+  // avoid rounding at a square boundary in the complex plane.
+  function insideWindow(f,z,bound) {
+    const scale = 1n + f.trace, edge = BigInt(bound)*z.d*scale;
+    const real = scale*z.u + f.trace*z.v;
+    return real >= -edge && real <= edge && -f.m*z.v*z.v <= edge*edge;
+  }
+
   // Breadth-first search counts inversions only. The last, exact division
   // has cost zero. Yield periodically so long custom seeds remain cancellable.
-  function* shortest(f, seed, suffixLength = 0, algorithm = "bianchi", trace = false) {
+  function* shortest(f, seed, suffixLength = 0, algorithm = "bianchi", trace = false, bound = 0, maxDepth = Infinity) {
     f = coverFor(f, algorithm);
     if (isCenter(f, seed)) return trace ? { distance: 0, hint: null, path: [] } : { distance: 0, hint: null };
-    const seen = new Set([key(f, seed)]);
+    // Translates can have different continuations in a fixed window.
+    const stateKey = z => bound ? [z.u,z.v,z.d].join("/") : key(f,z);
+    const seen = new Set([stateKey(seed)]);
     let queue = [{ z: seed, hint: null }], depth = 0, work = 0;
-    while (queue.length) {
+    while (queue.length && depth < maxDepth) {
       depth++;
       const next = [];
       for (const node of queue) {
         const { z, hint } = node;
         for (const center of choices(f, z)) {
           const { after } = division(f, element(z.u, z.v), element(z.d), center, algorithm);
+          if (bound && !insideWindow(f,after,bound)) continue;
           const first = hint ?? center;
           if (isCenter(f, after)) {
             const result = { distance: depth, hint: first };
@@ -307,7 +319,7 @@ const DHMath = (() => {
             }
             return result;
           }
-          const id = key(f, after);
+          const id = stateKey(after);
           if (!seen.has(id)) {
             seen.add(id);
             // Preserve the actual lift for replay. Only the visited key
@@ -319,7 +331,7 @@ const DHMath = (() => {
       }
       queue = next;
     }
-    if (algorithm === "euclidean") return null;
+    if (bound || algorithm === "euclidean") return null;
     throw new Error("No route through this cover.");
   }
 
@@ -395,23 +407,45 @@ const DHMath = (() => {
     throw new Error("Could not find a fresh seed. Try generating again.");
   }
 
-  function* solution(game, strategy = "shortest") {
+  function* windowChallenge(f,length,previous,target,algorithms,bound,random=Math.random) {
+    if (!bound) return yield* challenge(f,length,previous,random,target);
+    for (let i=0; i<160; i++) {
+      const seed = yield* challenge(f,length,previous,random,target);
+      if (!insideWindow(f,seed,bound)) continue;
+      let fits = true;
+      for (const alg of algorithms) {
+        const run = yield* solution(new Game(f,seed,alg),"shortest",bound);
+        if (!run.fits) { fits = false; break; }
+      }
+      if (fits) return seed;
+    }
+    throw new Error("No matching seed found. Try a larger window or fewer inversions.");
+  }
+
+  function* solution(game, strategy = "shortest", bound = game.bound) {
     const run = new Game(game.field, game.seed, game.algorithm, game);
     if (strategy === "shortest") {
-      const result = yield* shortest(run.field, run.seed, 0, run.algorithm, true);
+      let result = yield* shortest(run.field, run.seed, 0, run.algorithm, true);
+      if (result && bound) {
+        // Keep the global minimum. Search all equally short in-window paths.
+        const alternative = yield* shortest(run.field,run.seed,0,run.algorithm,true,bound,result.distance);
+        if (alternative) result = alternative;
+      }
       if (result) {
         for (const center of result.path) run.play(center);
-        return run;
-      }
+      } else {
       // Exhaustion proves only that there is no strictly reducing route.
       // Display an actual path to a dead end, without an invented exact step.
-      run.noReducingRoute = true;
+        run.noReducingRoute = true;
+      }
     }
     if (strategy === "paper" && run.algorithm !== "euclidean") run.play(element(0n, 1n, 2n));
     while (!run.final && run.available.length) {
       run.play(run.available[0]);
       if (run.moves.length % 64 === 0) yield;
     }
+    run.fits = !bound || (insideWindow(run.field,run.seed,bound) &&
+      run.moves.every(m => insideWindow(run.field,m.after,bound)));
     return run;
   }
 
@@ -487,7 +521,7 @@ const DHMath = (() => {
   const sub = index => String(index).replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
   return { element, parseFraction, parseCoordinates, equal, fieldFor, defaultSeed, subtract,
     multiply, divide, normNumerator, position, isCenter, choices, division, shortest,
-    Game, generator, idealIndex, solution, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
+    Game, generator, idealIndex, solution, insideWindow, windowChallenge, challenge, maxChallenge, cartesian, seedAt, fractionText, format, approximate, divisionText, sub };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DHMath;
