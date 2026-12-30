@@ -79,7 +79,7 @@ const Replay = (() => {
     card.className = "panel trajectory";
     card.innerHTML = '<header><h2></h2><button>Play this seed →</button></header>' +
       '<div class="summary"></div><canvas></canvas><div class="current"></div>' +
-      '<div class="ledger"><table><thead><tr><th>k</th><th>q/p used</th><th>(aₖ, bₖ)</th><th>N(bₖ)</th><th>Ideal Iₖ</th></tr></thead><tbody></tbody></table></div>';
+      '<div class="ledger"><table><thead><tr><th><i>k</i></th><th><i>q/p</i> used</th><th><i>(a<sub>k</sub>, b<sub>k</sub>)</i></th><th><i>N(b<sub>k</sub>)</i></th><th>Ideal <i>I<sub>k</sub></i></th></tr></thead><tbody></tbody></table></div>';
     el("runs").append(card);
     const track = trackFor(run,card.querySelector("canvas"));
     const title = names[run.algorithm];
@@ -93,7 +93,7 @@ const Replay = (() => {
       link.href = SeedLink.href("euclids-trap",run);
       link.textContent = "Explore this seed in Euclid’s trap ↗";
       card.querySelector("button").replaceWith(link);
-      card.querySelector("th:nth-child(2)").textContent = "q used";
+      card.querySelector("th:nth-child(2)").innerHTML = "<i>q</i> used";
     }
     if (!run.final) {
       summary.classList.add("blocked");
@@ -184,7 +184,6 @@ const Replay = (() => {
     const searches = algorithms.map(alg => M.solution(new M.Game(game.field,null,alg,game),el("strategy").value));
     const runs = [];
     el("replay-title").textContent = both ? "Compare algorithms" : names[game.algorithm] + " solution";
-    el("replay-seed").textContent = ring(game.field) + "   ·   (a₀, b₀) = " + pair(game.a,game.b) + "   ·   z₀ = " + fraction(game.seed);
     el("replay-field").value = game.field.m;
     el("return-game").hidden = both;
     el("replay-status").textContent = "Finding routes…";

@@ -140,6 +140,11 @@
       </div>
       <div class="actions"><button data-pair>Enter pair</button><button id="solve" class="primary">▶ Play solution</button></div>
     </div>
+    <section id="start-data" aria-label="Starting values">
+      <div id="start-ring"></div>
+      <div><span>Starting pair</span><div><i>(a<sub>0</sub>, b<sub>0</sub>)</i> = <span id="start-pair"></span></div></div>
+      <div><span>Starting point</span><div><i>z<sub>0</sub> = a<sub>0</sub>/b<sub>0</sub></i> = <span id="start-point"></span></div></div>
+    </section>
     <div class="workspace">
       <div class="board-column">
         <section class="board panel" aria-label="Complex plane and score">
@@ -205,7 +210,6 @@
               <option value="-43">m = −43</option><option value="-67">m = −67</option><option value="-163">m = −163</option>
             </select>
           </div>
-          <p class="basis math" id="basis"></p>
           <form id="seed-form" class="seed-form">
             <div class="section-line"><label class="group-label" for="seed-u">Initial seed <span class="math">z₀</span></label>
               <button type="button" id="place-seed" class="text-button" aria-pressed="false"><span class="target-icon" aria-hidden="true"></span><span id="place-label">Pick on plot</span></button>
@@ -260,7 +264,7 @@
     </section>
     <section id="viewer" hidden>
       <div class="intro">
-        <div><h1 id="replay-title">Compare</h1><p id="replay-seed"></p></div>
+        <div><h1 id="replay-title">Compare</h1></div>
         <div class="actions">
           <select id="comparison" aria-label="Algorithms to compare">
             <option value="euclidean,bianchi,dh">All three algorithms</option>
@@ -293,7 +297,7 @@
       </div>
       <p id="replay-status" role="status"></p>
       <div id="runs"></div>
-      <p id="explain-count">Press Play solution or use the arrows to reveal one division at a time. The final exact division adds no inversion. Iₖ = (g) means that g generates the ideal (aₖ, bₖ). Paths illustrate motion between successive points. Jump lengths always use the straight-line distance.</p>
+      <p id="explain-count">Choose <strong>Play solution</strong> to watch the animation, or use the arrows to step through one division at a time. The final exact division adds no inversion. In the Ideal column, <i>(g)</i> means that <i>g</i> generates the ideal <i>I<sub>k</sub> = (a<sub>k</sub>, b<sub>k</sub>)</i>. Paths illustrate motion between successive points. Jump lengths always use the straight-line distance.</p>
     </section>
   </main>
   <dialog id="origin-0" aria-labelledby="origin-title-0">

@@ -146,9 +146,6 @@
     el("solve").disabled = placing || !!edit;
     el("geometry").hidden = previewMode() !== "geometry";
     const f = game.field;
-    const root = f.m === -1n ? "<mi>i</mi>" : "<msqrt><mrow><mo>−</mo><mn>" + (-f.m) + "</mn></mrow></msqrt>";
-    const omega = f.trace ? "<mfrac><mrow><mn>1</mn><mo>+</mo>" + root + "</mrow><mn>2</mn></mfrac>" : root;
-    el("basis").innerHTML = `<math displaystyle="true"><msub><mi>R</mi><mn>−${-f.m}</mn></msub><mo>=</mo><mi>ℤ</mi><mo>+</mo><mi>ℤ</mi><mi>ω</mi><mo>,</mo><mspace width="1.1em"/><mi>ω</mi><mo>=</mo>${omega}</math>`;
     el("apply-seed").disabled = placing || !!edit?.error || (!edit && !game.moves.length);
     el("apply-seed").textContent = !edit && game.moves.length ? "Restart" : "Apply";
     el("seed-error").textContent = edit?.error ?? "";
@@ -374,7 +371,19 @@
     else plot.resetView();
   }
 
+  function showStart(before) {
+    before.before(el("start-data"));
+    const f = game.field;
+    const root = f.m === -1n ? "<mi>i</mi>" : "<msqrt><mrow><mo>−</mo><mn>" + (-f.m) + "</mn></mrow></msqrt>";
+    const omega = f.trace ? "<mfrac><mrow><mn>1</mn><mo>+</mo>" + root + "</mrow><mn>2</mn></mfrac>" : root;
+    el("start-ring").innerHTML = `<math><msub><mi>R</mi><mn>−${-f.m}</mn></msub></math>
+      <math displaystyle="true"><mo>=</mo><mi>ℤ</mi><mo>+</mo><mi>ℤ</mi><mi>ω</mi><mo>,</mo><mspace width=".5em"/><mi>ω</mi><mo>=</mo>${omega}</math>`;
+    el("start-pair").textContent = "(" + M.format(game.a) + ", " + M.format(game.b) + ")";
+    el("start-point").textContent = M.format(game.seed);
+  }
+
   function refreshRun() {
+    showStart(document.querySelector("#single .workspace"));
     solve();
     refreshBoard();
     renderHistory();
@@ -644,6 +653,7 @@
     el("strategy").value = item?.paper ? "paper" : "shortest";
   }
   function showReplay(auto) {
+    showStart(el("example-note"));
     el("example-note").hidden = !example ||
       (["gap","exact"].includes(example.id) && (mode !== "compare" || !el("comparison").value.includes("euclidean"))) || (example.paper && el("strategy").value !== "paper") ||
       (!example.paper && el("strategy").value !== "shortest" && example.id !== "greedy");
