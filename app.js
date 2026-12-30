@@ -608,8 +608,8 @@
     }
   });
   const examples = [
-    {id:"paper-19", m:-19, a:[-39,6], b:[2,14], title:"The ideal changes every time",
-      detail:"Follow (1), (2), (4), (8) in the paper’s first example. Dedekind–Hasse takes two inversions and Bianchi takes five.", paper:true},
+    {id:"paper-19", m:-19, a:[-39,6], b:[2,14], title:"How the ideals differ",
+      detail:"In the paper’s first example, Dedekind–Hasse takes two inversions and the ideals follow (1) → (2) → (4) → (8). Bianchi takes five inversions and preserves (1) throughout.", paper:true},
     {id:"paper-43", m:-43, a:[-13,-1], b:[-3,2], title:"Right on the boundary",
       detail:"In the second paper example, the half-unit disk just misses z₁. Watch a third-unit disk take over.", paper:true},
     {id:"bianchi-first", m:-19, a:[-3,14], b:[25,0], title:"Bianchi gets there first",
