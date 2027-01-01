@@ -1,6 +1,6 @@
 # Beyond Euclid
 
-[Open the app](https://visual-algebra.github.io/beyond-euclid/) · [Division covers](https://visual-algebra.github.io/division-covers/) · [Euclid’s trap](https://visual-algebra.github.io/euclids-trap/)
+[Open the app](https://visual-algebra.github.io/beyond-euclid/) · [Ugly Sweater Theorem](https://visual-algebra.github.io/ugly-sweater-theorem/) · [Euclid’s trap](https://visual-algebra.github.io/euclids-trap/)
 
 Choose **[Euclidean](https://visual-algebra.github.io/beyond-euclid/#euclidean)**, **Bianchi**, **Dedekind–Hasse** or **Compare**. Play in any of the nine imaginary quadratic principal ideal domains. Open `index.html` directly for offline use.
 

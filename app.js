@@ -668,7 +668,7 @@
   }
   function updateRelatedLinks() {
     el("trap-link").href = SeedLink.href("euclids-trap",game);
-    const covers = new URL("../division-covers/",location.href);
+    const covers = new URL("../ugly-sweater-theorem/",location.href);
     if (location.protocol === "file:") covers.pathname += "index.html";
     covers.searchParams.set("m",game.field.m);
     el("covers-link").href = el("covers-example").href = covers.href;
